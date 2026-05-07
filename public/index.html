@@ -302,8 +302,96 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
   .modal-box{padding:2rem 1.5rem}
 }
 </style>
+
+<!-- CINEMATIC POST-PROCESSING & TERMINAL-HUB STYLES -->
+<style>
+/* ── FILM GRAIN CANVAS ── */
+#film-grain-canvas{
+  position:fixed;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:45;
+  opacity:.045;mix-blend-mode:screen;
+  image-rendering:pixelated;
+}
+
+/* ── CHROMATIC ABERRATION (page edges) ── */
+#chroma-veil{
+  position:fixed;inset:0;pointer-events:none;z-index:44;
+  background:
+    radial-gradient(ellipse at 0% 50%,   rgba(255,0,80,.04)  0%, transparent 40%),
+    radial-gradient(ellipse at 100% 50%, rgba(0,200,255,.04) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 0%,   rgba(80,0,255,.03)  0%, transparent 35%),
+    radial-gradient(ellipse at 50% 100%, rgba(0,255,120,.03) 0%, transparent 35%);
+}
+
+/* ── HERO TERMINAL BRACKET DECORATORS ── */
+.hero-terminal-frame{
+  position:absolute;inset:0;pointer-events:none;z-index:3;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:5rem 2.5rem 0;
+}
+.htf-left,.htf-right{
+  font-family:'Space Mono',monospace;font-size:.7rem;
+  letter-spacing:2px;line-height:2.2;
+  opacity:.45;pointer-events:none;
+}
+.htf-left{color:#3dc8ff;text-align:left;}
+.htf-right{color:#ffb300;text-align:right;}
+
+.hero-menu-brackets{
+  display:inline-flex;gap:1.5rem;align-items:center;
+  margin-top:3rem;flex-wrap:wrap;justify-content:center;
+}
+.hmb-item{
+  font-family:'Space Mono',monospace;font-size:.72rem;
+  letter-spacing:3px;color:rgba(255,255,255,.45);
+  border:1px solid rgba(61,200,255,.18);
+  padding:.38rem .85rem;cursor:pointer;
+  transition:all .35s cubic-bezier(.22,1,.36,1);
+  text-transform:uppercase;
+}
+.hmb-item:hover{
+  color:#3dc8ff;border-color:#3dc8ff;
+  box-shadow:0 0 18px rgba(61,200,255,.3);
+  text-shadow:0 0 10px rgba(61,200,255,.5);
+}
+.hmb-item.amber{
+  color:rgba(255,180,0,.55);border-color:rgba(255,140,0,.22);
+}
+.hmb-item.amber:hover{
+  color:#ffb300;border-color:#ffb300;
+  box-shadow:0 0 18px rgba(255,140,0,.3);
+}
+
+/* ── TERMINAL STATUS BAR (top of hero, below nav) ── */
+.hero-status-bar{
+  position:absolute;top:5rem;left:0;right:0;
+  z-index:5;display:flex;align-items:center;
+  justify-content:center;gap:2rem;
+  font-family:'Space Mono',monospace;font-size:.62rem;
+  letter-spacing:2px;color:rgba(255,255,255,.28);
+  pointer-events:none;
+}
+.hsb-dot{width:6px;height:6px;border-radius:50%;display:inline-block;}
+.hsb-dot.cyan {background:#3dc8ff;box-shadow:0 0 8px #3dc8ff;animation:hsbPulse 2s ease-in-out infinite;}
+.hsb-dot.amber{background:#ffb300;box-shadow:0 0 8px #ffb300;animation:hsbPulse 2s .6s ease-in-out infinite;}
+.hsb-dot.green{background:#00ff88;box-shadow:0 0 8px #00ff88;animation:hsbPulse 2s 1.2s ease-in-out infinite;}
+@keyframes hsbPulse{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.3)}}
+
+/* ── BLOOM GLOW LAYER ── */
+#bloom-layer{
+  position:fixed;inset:0;pointer-events:none;z-index:7;
+  background:radial-gradient(ellipse at 50% 50%, rgba(61,200,255,.018) 0%, transparent 65%);
+  animation:bloomPulse 4s ease-in-out infinite;
+}
+@keyframes bloomPulse{0%,100%{opacity:.7}50%{opacity:1}}
+</style>
 </head>
 <body>
+
+<!-- POST-PROCESSING LAYERS -->
+<canvas id="film-grain-canvas"></canvas>
+<div id="chroma-veil"></div>
+<div id="bloom-layer"></div>
 
 <!-- 3D WEBGL BACKGROUND CANVAS -->
 <canvas id="webgl-canvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;"></canvas>
@@ -330,27 +418,60 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 </nav>
 
 <!-- HERO -->
-<section id="hero">
+<section id="hero" data-scene="terminal-hub">
   <div class="hero-bg-img"></div>
   <div class="hero-overlay"></div>
   <div class="hero-grid-bg"></div>
   <div class="hero-scanline"></div>
+
+  <!-- Terminal status bar -->
+  <div class="hero-status-bar">
+    <span><span class="hsb-dot cyan"></span> &nbsp;NODE ONLINE</span>
+    <span>//</span>
+    <span><span class="hsb-dot amber"></span> &nbsp;REG OPEN</span>
+    <span>//</span>
+    <span><span class="hsb-dot green"></span> &nbsp;OCT 04-07 2026</span>
+  </div>
+
+  <!-- Side bracket decorators -->
+  <div class="hero-terminal-frame">
+    <div class="htf-left">
+      [ QUASAR v2.0 ]<br>
+      &gt; node: bkbiet.ac.in<br>
+      &gt; status: LIVE<br>
+      &gt; uptime: 100%
+    </div>
+    <div class="htf-right">
+      [ SPORTS: 12 ]<br>
+      reg: OPEN &lt;<br>
+      accom: ₹500 &lt;<br>
+      entry: ₹800 &lt;
+    </div>
+  </div>
+
   <div class="hero-content">
-  <span class="tag-line">// BKBIET Pilani Presents //</span>
-  <h1 class="hero-title">QUASAR<span class="year-accent">2026</span></h1>
-  <p class="hero-subtitle">Annual Inter-College Sports Extravaganza</p>
-  <div class="hero-date-bar">
-    <div class="date-block"><span class="date-num">04</span><span class="date-label">October</span></div>
-    <div class="date-divider">-</div>
-    <div class="date-block"><span class="date-num">07</span><span class="date-label">October</span></div>
-    <div class="date-divider">|</div>
-    <div class="date-block"><span class="date-num">4</span><span class="date-label">Days of Glory</span></div>
-  </div>
-  <p class="hero-place">📍 BKBIET Pilani, Rajasthan - 333031</p>
-  <div class="hero-cta-group">
-    <a href="#register" class="btn-primary">Register Now</a>
-    <a href="#sports" class="btn-outline">Explore Sports</a>
-  </div>
+    <span class="tag-line">// BKBIET Pilani Presents //</span>
+    <h1 class="hero-title">QUASAR<span class="year-accent">2026</span></h1>
+    <p class="hero-subtitle">Annual Inter-College Sports Extravaganza</p>
+    <div class="hero-date-bar">
+      <div class="date-block"><span class="date-num">04</span><span class="date-label">October</span></div>
+      <div class="date-divider">-</div>
+      <div class="date-block"><span class="date-num">07</span><span class="date-label">October</span></div>
+      <div class="date-divider">|</div>
+      <div class="date-block"><span class="date-num">4</span><span class="date-label">Days of Glory</span></div>
+    </div>
+    <p class="hero-place">📍 BKBIET Pilani, Rajasthan - 333031</p>
+    <!-- Terminal-style menu brackets -->
+    <div class="hero-menu-brackets">
+      <span class="hmb-item" onclick="document.getElementById('sports').scrollIntoView({behavior:'smooth'})">&gt; EVENTS</span>
+      <span class="hmb-item" onclick="document.getElementById('schedule').scrollIntoView({behavior:'smooth'})">&gt; SCHEDULE</span>
+      <span class="hmb-item amber" onclick="document.getElementById('register').scrollIntoView({behavior:'smooth'})">&gt; REGISTER</span>
+      <span class="hmb-item" onclick="document.getElementById('lookup').scrollIntoView({behavior:'smooth'})">&gt; MY STATUS</span>
+    </div>
+    <div class="hero-cta-group">
+      <a href="#register" class="btn-primary">Register Now</a>
+      <a href="#sports" class="btn-outline">Explore Sports</a>
+    </div>
   </div>
 </section>
 
@@ -951,8 +1072,33 @@ document.querySelectorAll('.sport-card').forEach(card=>{
 <!-- EXTERNAL LIBRARIES FOR 3D & SMOOTH SCROLLING -->
 <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- BOOT SEQUENCE (runs before anything else is visible) -->
+<script src="/cinematic-boot.js"></script>
 <!-- CUSTOM 3D ENGINE -->
 <script src="/quasar-3d.js" defer></script>
+
+<!-- FILM GRAIN GENERATOR -->
+<script>
+(function(){
+  var c=document.getElementById('film-grain-canvas');
+  if(!c)return;
+  var ctx=c.getContext('2d');
+  var W=256,H=256;
+  c.width=W;c.height=H;
+  c.style.width='100%';c.style.height='100%';
+  function grain(){
+    var id=ctx.createImageData(W,H);
+    var d=id.data;
+    for(var i=0;i<d.length;i+=4){
+      var v=Math.random()*255|0;
+      d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=255;
+    }
+    ctx.putImageData(id,0,0);
+    requestAnimationFrame(grain);
+  }
+  grain();
+}());
+</script>
 
 </body>
 </html>
