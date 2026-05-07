@@ -150,6 +150,7 @@ tr:hover td{background:rgba(0,229,255,.03)}
           <option value="confirmed">Confirmed</option>
         </select>
         <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
+        <button class="btn-refresh" id="btn-export" onclick="downloadExcel()" style="border-color:rgba(0,255,136,.4);color:#00ff88" title="Download confirmed registrations as Excel">⬇ EXPORT EXCEL</button>
         <span class="count-lbl" id="reg-count"></span>
       </div>
       <div class="tbl-wrap">
@@ -371,11 +372,90 @@ function toast(msg, type='s') {
   setTimeout(() => el.remove(), 4000);
 }
 
+// ── EXCEL EXPORT ─────────────────────────────────────────
+async function downloadExcel() {
+  const btn = document.getElementById('btn-export');
+  const confirmed = regs.filter(r => r.status === 'confirmed');
+  if (!confirmed.length) { toast('No confirmed registrations to export', 'e'); return; }
+
+  btn.textContent = '⏳ GENERATING...';
+  btn.style.pointerEvents = 'none';
+
+  try {
+    // Build CSV rows
+    const headers = ['Ref ID','Name','College ID','College','Year','Email','Phone',
+                     'Sports','Sports Count','Accommodation','Sport Fee (₹)',
+                     'Accommodation Fee (₹)','Total Fee (₹)','Status','Registered At'];
+
+    const rows = confirmed.map(r => [
+      r.refId, r.name, r.collegeId, r.college, r.year,
+      r.email, r.phone,
+      r.sports.join(' | '), r.sports.length,
+      r.accommodation ? 'Yes' : 'No',
+      r.fees.sportFee, r.fees.accomFee, r.fees.total,
+      r.status,
+      new Date(r.registeredAt).toLocaleString('en-IN')
+    ]);
+
+    if (window.XLSX) {
+      // Use SheetJS for proper .xlsx
+      const wb = XLSX.utils.book_new();
+      const wsData = [headers, ...rows];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      // Column widths
+      ws['!cols'] = [10,22,14,24,10,26,14,30,8,12,12,14,12,14,20].map(w => ({wch:w}));
+
+      // Header style row bold (SheetJS-CE can't style, but structure is set)
+      XLSX.utils.book_append_sheet(wb, ws, 'Confirmed Registrations');
+
+      // Summary sheet
+      const summaryData = [
+        ['QUASAR 2026 — Confirmed Registrations Export'],
+        ['Generated', new Date().toLocaleString('en-IN')],
+        ['Total Confirmed', confirmed.length],
+        ['Total Revenue (₹)', confirmed.reduce((s,r) => s + r.fees.total, 0)],
+        ['With Accommodation', confirmed.filter(r => r.accommodation).length],
+        [],
+        ['Sport', 'Count'],
+        ...(() => {
+          const m = {};
+          confirmed.forEach(r => r.sports.forEach(s => { m[s]=(m[s]||0)+1; }));
+          return Object.entries(m).sort((a,b) => b[1]-a[1]);
+        })()
+      ];
+      const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
+      ws2['!cols'] = [{wch:30},{wch:12}];
+      XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
+
+      XLSX.writeFile(wb, `QUASAR2026_Confirmed_${new Date().toISOString().slice(0,10)}.xlsx`);
+      toast(`Exported ${confirmed.length} confirmed registration(s) as Excel`, 's');
+    } else {
+      // Fallback: CSV download
+      const csvRows = [headers, ...rows].map(r =>
+        r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(','));
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `QUASAR2026_Confirmed_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click(); URL.revokeObjectURL(url);
+      toast(`Exported ${confirmed.length} records as CSV (SheetJS unavailable)`, 's');
+    }
+  } catch(e) {
+    toast('Export failed: ' + e.message, 'e');
+  } finally {
+    btn.textContent = '⬇ EXPORT EXCEL';
+    btn.style.pointerEvents = 'auto';
+  }
+}
+
 // Auto-refresh every 60 seconds
 setInterval(() => { if(TOKEN) loadAll(); }, 60000);
 
 // Enter key on login
 document.getElementById('l-user').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('l-pass').focus(); });
 </script>
+<!-- SheetJS for real .xlsx export -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 </body>
 </html>

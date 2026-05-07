@@ -516,6 +516,186 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
   </div>
 </section>
 
+<!-- GALLERY -->
+<section id="gallery" style="padding-bottom:5rem;overflow:hidden;position:relative;z-index:1;">
+  <div class="section-header reveal">
+    <span class="section-tag">// through the lens</span>
+    <h2 class="section-title">SPORTS <span class="accent">GALLERY</span></h2>
+  </div>
+
+  <!-- CIRCULAR TRACK CAROUSEL -->
+  <div id="gallery-stage">
+    <div id="gallery-track-wrap">
+      <div id="gallery-track">
+        <!-- Cards injected by JS -->
+      </div>
+    </div>
+    <!-- Fade edges -->
+    <div class="gallery-fade-left"></div>
+    <div class="gallery-fade-right"></div>
+  </div>
+
+  <!-- Dot indicators -->
+  <div id="gallery-dots"></div>
+</section>
+
+<style>
+/* ── GALLERY SECTION ── */
+#gallery-stage {
+  position: relative;
+  width: 100%;
+  padding: 3rem 0 2rem;
+  perspective: 1400px;
+  perspective-origin: 50% 40%;
+  overflow: hidden;
+}
+#gallery-track-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 360px;
+}
+#gallery-track {
+  position: relative;
+  width: 320px;
+  height: 220px;
+  transform-style: preserve-3d;
+  animation: galRotate 28s linear infinite;
+  cursor: grab;
+}
+#gallery-track:active { cursor: grabbing; }
+#gallery-track.paused { animation-play-state: paused; }
+@keyframes galRotate {
+  from { transform: rotateY(0deg); }
+  to   { transform: rotateY(-360deg); }
+}
+.gal-card {
+  position: absolute;
+  width: 300px;
+  height: 200px;
+  left: -150px;
+  top: -100px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(61,200,255,.25);
+  box-shadow: 0 0 30px rgba(61,200,255,.12), 0 20px 60px rgba(0,0,0,.6);
+  transition: box-shadow .4s ease;
+  backface-visibility: hidden;
+}
+.gal-card img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: brightness(.75) saturate(1.3);
+  transition: filter .5s ease;
+}
+.gal-card:hover img { filter: brightness(.95) saturate(1.6); }
+.gal-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(2,2,10,.88) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1rem 1.2rem;
+}
+.gal-card-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 3px;
+  color: #fff;
+  text-shadow: 0 0 15px rgba(61,200,255,.4);
+  display: block;
+}
+.gal-card-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: .6rem;
+  letter-spacing: 2px;
+  color: rgba(255,180,0,.7);
+  text-transform: uppercase;
+  display: block;
+  margin-top: 2px;
+}
+/* Edge fades */
+.gallery-fade-left, .gallery-fade-right {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 180px;
+  pointer-events: none;
+  z-index: 2;
+}
+.gallery-fade-left  { left: 0;  background: linear-gradient(90deg,  #02020a 0%, transparent 100%); }
+.gallery-fade-right { right: 0; background: linear-gradient(270deg, #02020a 0%, transparent 100%); }
+/* Dots */
+#gallery-dots {
+  display: flex; justify-content: center; gap: .6rem;
+  margin-top: 1.5rem;
+}
+.gdot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(61,200,255,.25);
+  border: 1px solid rgba(61,200,255,.3);
+  transition: all .3s;
+  cursor: pointer;
+}
+.gdot.active { background: #3dc8ff; box-shadow: 0 0 10px #3dc8ff; transform: scale(1.4); }
+</style>
+
+<script>
+(function(){
+  var CARDS = [
+    { img:'/gallery1.jpg', title:'Football • Cricket • Basketball', sub:'Team Sports Highlights' },
+    { img:'/gallery2.jpg', title:'Badminton • Table Tennis • Tennis', sub:'Racquet Sports Action' },
+    { img:'/gallery3.jpg', title:'Athletics • Swimming', sub:'Track & Pool Finals' },
+    { img:'/gallery4.jpg', title:'Kabaddi • Volleyball', sub:'Contact Sport Intensity' },
+    { img:'/gallery5.jpg', title:'Chess • Boxing', sub:'Mind & Combat Sports' },
+    { img:'/gallery1.jpg', title:'Opening Ceremony', sub:'QUASAR 2026 Inauguration' },
+    { img:'/gallery3.jpg', title:'Prize Distribution', sub:'Champions of BKBIET' },
+    { img:'/gallery4.jpg', title:'Closing Ceremony', sub:'Memories of Glory' },
+  ];
+
+  var RADIUS = 500;
+  var track = document.getElementById('gallery-track');
+  var dotsEl = document.getElementById('gallery-dots');
+
+  // Build cards
+  CARDS.forEach(function(c, i){
+    var angle = (360 / CARDS.length) * i;
+    var div = document.createElement('div');
+    div.className = 'gal-card';
+    div.style.transform = 'rotateY('+angle+'deg) translateZ('+RADIUS+'px)';
+    div.innerHTML =
+      '<img src="'+c.img+'" alt="'+c.title+'" loading="lazy">'+
+      '<div class="gal-card-overlay">'+
+        '<span class="gal-card-title">'+c.title+'</span>'+
+        '<span class="gal-card-sub">'+c.sub+'</span>'+
+      '</div>';
+    track.appendChild(div);
+
+    var dot = document.createElement('span');
+    dot.className = 'gdot'+(i===0?' active':'');
+    dot.setAttribute('data-idx', i);
+    dotsEl.appendChild(dot);
+  });
+
+  // Pause on hover
+  track.addEventListener('mouseenter', function(){ track.classList.add('paused'); });
+  track.addEventListener('mouseleave', function(){ track.classList.remove('paused'); });
+
+  // Active dot tracking
+  var dotEls = dotsEl.querySelectorAll('.gdot');
+  var startTime = performance.now();
+  var totalDuration = 28000;
+  function updateDots(){
+    var elapsed = (performance.now() - startTime) % totalDuration;
+    var idx = Math.floor((elapsed / totalDuration) * CARDS.length) % CARDS.length;
+    dotEls.forEach(function(d,i){ d.classList.toggle('active', i===idx); });
+    requestAnimationFrame(updateDots);
+  }
+  updateDots();
+}());
+</script>
+
 <!-- SCHEDULE -->
 <section id="schedule">
   <div class="section-header reveal">
