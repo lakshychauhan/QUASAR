@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>QUASAR 2026 — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--black:#050508;--deep:#0a0a14;--card:#0d0d1c;--accent:#00e5ff;--orange:#ff6b00;--gold:#ffd700;--green:#00ff88;--red:#ff3366;--purple:#7c3aed;--border:rgba(0,229,255,.2);--font-d:'Bebas Neue',sans-serif;--font-b:'Rajdhani',sans-serif;--font-m:'Space Mono',monospace}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:#e0e0f0;font-family:var(--font-b);min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--black)}::-webkit-scrollbar-thumb{background:var(--accent)}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;z-index:1000;background:var(--black);display:flex;align-items:center;justify-content:center}
+.login-box{background:var(--card);border:1px solid var(--accent);padding:3rem;width:100%;max-width:420px;position:relative;overflow:hidden}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--purple),transparent)}
+.login-logo{font-family:var(--font-d);font-size:2.5rem;letter-spacing:6px;color:var(--accent);text-align:center;display:block;margin-bottom:.3rem;text-shadow:0 0 30px var(--accent)}
+.login-sub{font-family:var(--font-m);font-size:.65rem;letter-spacing:4px;color:rgba(255,255,255,.3);text-align:center;display:block;margin-bottom:2.5rem;text-transform:uppercase}
+.lbl{font-family:var(--font-m);font-size:.6rem;letter-spacing:3px;color:var(--accent);text-transform:uppercase;display:block;margin-bottom:.5rem}
+.inp{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(0,229,255,.2);color:#fff;font-family:var(--font-b);font-size:1rem;font-weight:600;padding:.8rem 1rem;margin-bottom:1.2rem;outline:none;transition:all .3s}
+.inp:focus{border-color:var(--accent);background:rgba(0,229,255,.05);box-shadow:0 0 20px rgba(0,229,255,.1)}
+.btn-login{width:100%;font-family:var(--font-d);font-size:1.4rem;letter-spacing:4px;padding:1rem;background:var(--accent);color:var(--black);border:none;cursor:pointer;transition:all .3s}
+.btn-login:hover{background:#fff;box-shadow:0 0 40px var(--accent)}
+.login-err{font-family:var(--font-m);font-size:.7rem;color:var(--red);text-align:center;margin-top:1rem;display:none}
+
+/* DASHBOARD */
+#dashboard{display:none}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;background:rgba(5,5,8,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{font-family:var(--font-d);font-size:1.6rem;letter-spacing:4px;color:var(--accent)}
+.nav-logo span{color:rgba(255,255,255,.4);font-size:1rem;margin-left:.5rem}
+.btn-logout{font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;padding:.5rem 1.2rem;background:transparent;border:1px solid rgba(255,51,102,.4);color:var(--red);cursor:pointer;transition:all .3s}
+.btn-logout:hover{background:var(--red);color:#fff}
+
+.main{padding:2rem;max-width:1400px;margin:0 auto}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);padding:1.5rem;position:relative;overflow:hidden;transition:all .3s}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .3s}
+.stat-card:hover::before{transform:scaleX(1)}
+.stat-icon{font-size:2rem;display:block;margin-bottom:.8rem}
+.stat-val{font-family:var(--font-d);font-size:2.5rem;color:var(--accent);display:block;line-height:1}
+.stat-lbl{font-family:var(--font-m);font-size:.6rem;letter-spacing:2px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-top:.3rem;display:block}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:2rem}
+.tab{font-family:var(--font-d);font-size:1.1rem;letter-spacing:2px;padding:.8rem 2rem;background:transparent;border:none;color:rgba(255,255,255,.4);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .3s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+.search-inp{background:rgba(255,255,255,.03);border:1px solid var(--border);color:#fff;font-family:var(--font-b);font-size:.95rem;padding:.6rem 1rem;outline:none;flex:1;min-width:200px;transition:all .3s}
+.search-inp:focus{border-color:var(--accent)}
+.filter-sel{background:var(--card);border:1px solid var(--border);color:#fff;font-family:var(--font-b);font-size:.9rem;padding:.6rem 1rem;outline:none;cursor:pointer}
+option{background:var(--card)}
+.btn-refresh{font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;padding:.6rem 1.2rem;background:transparent;border:1px solid var(--border);color:var(--accent);cursor:pointer;transition:all .3s;white-space:nowrap}
+.btn-refresh:hover{background:var(--accent);color:var(--black)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+thead{background:rgba(0,229,255,.06)}
+th{font-family:var(--font-m);font-size:.6rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase;padding:.9rem 1rem;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:.8rem 1rem;border-bottom:1px solid rgba(0,229,255,.06);color:rgba(255,255,255,.8);vertical-align:top}
+tr:hover td{background:rgba(0,229,255,.03)}
+.badge{font-family:var(--font-m);font-size:.6rem;letter-spacing:1px;padding:.2rem .7rem;text-transform:uppercase;display:inline-block}
+.badge-pending{background:rgba(255,165,0,.15);color:#ffaa00;border:1px solid rgba(255,165,0,.3)}
+.badge-confirmed{background:rgba(0,255,136,.1);color:var(--green);border:1px solid rgba(0,255,136,.2)}
+.refid{font-family:var(--font-m);font-size:.75rem;color:var(--gold)}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn-confirm{font-family:var(--font-m);font-size:.6rem;padding:.3rem .7rem;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:var(--green);cursor:pointer;transition:all .3s}
+.btn-confirm:hover{background:var(--green);color:var(--black)}
+.btn-del{font-family:var(--font-m);font-size:.6rem;padding:.3rem .7rem;background:rgba(255,51,102,.1);border:1px solid rgba(255,51,102,.3);color:var(--red);cursor:pointer;transition:all .3s}
+.btn-del:hover{background:var(--red);color:#fff}
+.empty{text-align:center;padding:4rem;font-family:var(--font-m);font-size:.75rem;color:rgba(255,255,255,.3)}
+.count-lbl{font-family:var(--font-m);font-size:.65rem;color:rgba(255,255,255,.4);margin-left:auto}
+.section-title{font-family:var(--font-d);font-size:1.8rem;letter-spacing:3px;color:#fff;margin-bottom:1.5rem}
+.section-title span{color:var(--accent)}
+
+/* TOAST */
+.toast-c{position:fixed;top:70px;right:20px;z-index:999;display:flex;flex-direction:column;gap:.6rem;pointer-events:none}
+.toast{font-family:var(--font-m);font-size:.7rem;padding:.8rem 1.2rem;border:1px solid;max-width:340px;animation:tIn .3s ease;pointer-events:all;cursor:pointer}
+.toast-s{background:rgba(0,255,136,.08);border-color:rgba(0,255,136,.3);color:var(--green)}
+.toast-e{background:rgba(255,51,102,.08);border-color:rgba(255,51,102,.3);color:var(--red)}
+@keyframes tIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+@media(max-width:768px){.main{padding:1rem}.stats-grid{grid-template-columns:1fr 1fr}.toolbar{gap:.5rem}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <span class="login-logo">QUASAR</span>
+    <span class="login-sub">Admin Dashboard · 2026</span>
+    <label class="lbl">Username</label>
+    <input class="inp" type="text" id="l-user" placeholder="admin" autocomplete="username">
+    <label class="lbl">Password</label>
+    <input class="inp" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-login" onclick="doLogin()">LOGIN →</button>
+    <div class="login-err" id="login-err">Invalid credentials. Try again.</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <nav>
+    <div class="nav-logo">QUASAR <span>ADMIN</span></div>
+    <div style="display:flex;align-items:center;gap:1.5rem">
+      <span style="font-family:var(--font-m);font-size:.6rem;color:rgba(255,255,255,.3)" id="last-refresh"></span>
+      <button class="btn-logout" onclick="doLogout()">LOGOUT</button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <!-- STATS -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><span class="stat-icon">📋</span><span class="stat-val" id="s-total">—</span><span class="stat-lbl">Total Registrations</span></div>
+      <div class="stat-card"><span class="stat-icon">✅</span><span class="stat-val" id="s-conf">—</span><span class="stat-lbl">Confirmed</span></div>
+      <div class="stat-card"><span class="stat-icon">⏳</span><span class="stat-val" id="s-pend">—</span><span class="stat-lbl">Pending Payment</span></div>
+      <div class="stat-card"><span class="stat-icon">🏠</span><span class="stat-val" id="s-accom">—</span><span class="stat-lbl">With Accommodation</span></div>
+      <div class="stat-card" style="border-color:rgba(255,215,0,.3)"><span class="stat-icon">💰</span><span class="stat-val" id="s-rev" style="color:var(--gold)">—</span><span class="stat-lbl">Total Revenue (₹)</span></div>
+      <div class="stat-card"><span class="stat-icon">💬</span><span class="stat-val" id="s-tickets">—</span><span class="stat-lbl">Open Tickets</span></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" id="tab-reg" onclick="switchTab('reg')">REGISTRATIONS</button>
+      <button class="tab" id="tab-con" onclick="switchTab('con')">CONTACTS</button>
+    </div>
+
+    <!-- REGISTRATIONS PANEL -->
+    <div id="panel-reg">
+      <div class="toolbar">
+        <span class="section-title">All <span>Registrations</span></span>
+        <input class="search-inp" type="text" id="reg-search" placeholder="Search by name, email, ref ID…" oninput="renderRegs()">
+        <select class="filter-sel" id="reg-sport" onchange="renderRegs()">
+          <option value="">All Sports</option>
+          <option>Football</option><option>Cricket</option><option>Basketball</option>
+          <option>Volleyball</option><option>Tennis</option><option>Table Tennis</option>
+          <option>Badminton</option><option>Athletics</option><option>Boxing</option>
+          <option>Kabaddi</option><option>Swimming</option><option>Chess</option>
+        </select>
+        <select class="filter-sel" id="reg-status" onchange="renderRegs()">
+          <option value="">All Status</option>
+          <option value="pending_payment">Pending</option>
+          <option value="confirmed">Confirmed</option>
+        </select>
+        <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
+        <span class="count-lbl" id="reg-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Ref ID</th><th>Name</th><th>College</th><th>Year</th>
+            <th>Email</th><th>Phone</th><th>Sports</th><th>Accom</th>
+            <th>Fee (₹)</th><th>Status</th><th>Registered</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="reg-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CONTACTS PANEL -->
+    <div id="panel-con" style="display:none">
+      <div class="toolbar">
+        <span class="section-title">Contact <span>Messages</span></span>
+        <input class="search-inp" type="text" id="con-search" placeholder="Search by name, email, ticket ID…" oninput="renderCons()">
+        <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
+        <span class="count-lbl" id="con-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Ticket ID</th><th>Name</th><th>Email</th><th>Query Type</th><th>Message</th><th>Status</th><th>Submitted</th>
+          </tr></thead>
+          <tbody id="con-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-c" id="toast-c"></div>
+
+<script>
+let TOKEN = '', regs = [], cons = [];
+const API = '/api';
+
+// ── AUTH ─────────────────────────────────────────────────
+async function doLogin() {
+  const u = document.getElementById('l-user').value.trim();
+  const p = document.getElementById('l-pass').value.trim();
+  const err = document.getElementById('login-err');
+  err.style.display = 'none';
+  try {
+    const r = await fetch(`${API}/admin/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username:u, password:p})
+    });
+    const d = await r.json();
+    if (!d.success) { err.style.display='block'; return; }
+    TOKEN = d.token;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    loadAll();
+  } catch(e) { err.textContent='Server error. Is the server running?'; err.style.display='block'; }
+}
+
+function doLogout() {
+  TOKEN = ''; regs = []; cons = [];
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('l-pass').value = '';
+}
+
+// ── DATA LOADING ──────────────────────────────────────────
+async function api(endpoint) {
+  const r = await fetch(API + endpoint, { headers:{'x-admin-token':TOKEN} });
+  return r.json();
+}
+
+async function loadAll() {
+  try {
+    const [sData, rData, cData] = await Promise.all([
+      api('/stats'), api('/registrations'), api('/contacts')
+    ]);
+    if (sData.success) updateStats(sData.stats);
+    if (rData.success) { regs = rData.registrations; renderRegs(); }
+    if (cData.success) { cons = cData.contacts; renderCons(); }
+    document.getElementById('last-refresh').textContent =
+      'Last refresh: ' + new Date().toLocaleTimeString('en-IN');
+    toast('Data refreshed', 's');
+  } catch(e) { toast('Failed to load data', 'e'); }
+}
+
+function updateStats(s) {
+  document.getElementById('s-total').textContent = s.totalRegistrations;
+  document.getElementById('s-conf').textContent = s.confirmed;
+  document.getElementById('s-pend').textContent = s.pendingPayment;
+  document.getElementById('s-accom').textContent = s.withAccommodation;
+  document.getElementById('s-rev').textContent = '₹' + s.totalRevenue.toLocaleString('en-IN');
+  document.getElementById('s-tickets').textContent = s.openTickets;
+}
+
+// ── TABS ──────────────────────────────────────────────────
+function switchTab(t) {
+  document.getElementById('panel-reg').style.display = t==='reg'?'block':'none';
+  document.getElementById('panel-con').style.display = t==='con'?'block':'none';
+  document.getElementById('tab-reg').classList.toggle('active', t==='reg');
+  document.getElementById('tab-con').classList.toggle('active', t==='con');
+}
+
+// ── REGISTRATIONS ─────────────────────────────────────────
+function renderRegs() {
+  const q = document.getElementById('reg-search').value.toLowerCase();
+  const sport = document.getElementById('reg-sport').value;
+  const status = document.getElementById('reg-status').value;
+
+  let filtered = regs.filter(r => {
+    const matchQ = !q || r.name.toLowerCase().includes(q) ||
+      r.email.toLowerCase().includes(q) || r.refId.toLowerCase().includes(q) ||
+      r.college.toLowerCase().includes(q);
+    const matchSport = !sport || r.sports.includes(sport);
+    const matchStatus = !status || r.status === status;
+    return matchQ && matchSport && matchStatus;
+  });
+
+  document.getElementById('reg-count').textContent = `${filtered.length} of ${regs.length} records`;
+
+  const tbody = document.getElementById('reg-body');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="12" class="empty">No registrations found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td><span class="refid">${r.refId}</span></td>
+      <td><strong>${esc(r.name)}</strong><br><span style="font-size:.75rem;color:rgba(255,255,255,.4)">${esc(r.collegeId)}</span></td>
+      <td>${esc(r.college)}</td>
+      <td>${r.year}</td>
+      <td style="font-size:.8rem">${esc(r.email)}</td>
+      <td style="font-size:.8rem">${esc(r.phone)}</td>
+      <td style="font-size:.8rem">${r.sports.join(' · ')}</td>
+      <td>${r.accommodation?'<span style="color:var(--green)">Yes</span>':'No'}</td>
+      <td style="color:var(--accent);font-family:var(--font-m)">₹${r.fees.total.toLocaleString('en-IN')}</td>
+      <td><span class="badge ${r.status==='confirmed'?'badge-confirmed':'badge-pending'}">${r.status==='confirmed'?'Confirmed':'Pending'}</span></td>
+      <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(r.registeredAt).toLocaleDateString('en-IN')}</td>
+      <td>
+        <div class="actions">
+          ${r.status!=='confirmed'?`<button class="btn-confirm" onclick="updateStatus('${r.refId}','confirmed')">✓ Confirm</button>`:''}
+          ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" onclick="updateStatus('${r.refId}','pending_payment')">↩ Pending</button>`:''}
+          <button class="btn-del" onclick="deleteReg('${r.refId}')">✕ Del</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function updateStatus(refId, status) {
+  try {
+    const r = await fetch(`${API}/registration/${refId}/status`, {
+      method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
+      body: JSON.stringify({status})
+    });
+    const d = await r.json();
+    if (d.success) {
+      const idx = regs.findIndex(r=>r.refId===refId);
+      if (idx>-1) regs[idx].status = status;
+      renderRegs();
+      const sData = await api('/stats');
+      if(sData.success) updateStats(sData.stats);
+      toast(`${refId} marked as ${status==='confirmed'?'Confirmed':'Pending'}`, 's');
+    }
+  } catch(e) { toast('Update failed','e'); }
+}
+
+async function deleteReg(refId) {
+  if (!confirm(`Delete registration ${refId}? This cannot be undone.`)) return;
+  try {
+    const r = await fetch(`${API}/registration/${refId}`, {
+      method:'DELETE', headers:{'x-admin-token':TOKEN}
+    });
+    const d = await r.json();
+    if (d.success) {
+      regs = regs.filter(r=>r.refId!==refId);
+      renderRegs();
+      toast(`${refId} deleted`, 's');
+    }
+  } catch(e) { toast('Delete failed','e'); }
+}
+
+// ── CONTACTS ─────────────────────────────────────────────
+function renderCons() {
+  const q = document.getElementById('con-search').value.toLowerCase();
+  let filtered = cons.filter(c =>
+    !q || c.name.toLowerCase().includes(q) ||
+    c.email.toLowerCase().includes(q) ||
+    c.ticketId.toLowerCase().includes(q)
+  );
+  document.getElementById('con-count').textContent = `${filtered.length} of ${cons.length} records`;
+  const tbody = document.getElementById('con-body');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">No messages found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(c => `
+    <tr>
+      <td><span class="refid" style="color:var(--purple)">${c.ticketId}</span></td>
+      <td><strong>${esc(c.name)}</strong></td>
+      <td style="font-size:.8rem">${esc(c.email)}</td>
+      <td style="font-size:.8rem;color:var(--accent)">${esc(c.queryType)}</td>
+      <td style="font-size:.85rem;max-width:300px">${esc(c.message)}</td>
+      <td><span class="badge ${c.status==='open'?'badge-pending':'badge-confirmed'}">${c.status}</span></td>
+      <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(c.submittedAt).toLocaleDateString('en-IN')}</td>
+    </tr>`).join('');
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg, type='s') {
+  const c = document.getElementById('toast-c');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  el.onclick = () => el.remove();
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// Auto-refresh every 60 seconds
+setInterval(() => { if(TOKEN) loadAll(); }, 60000);
+
+// Enter key on login
+document.getElementById('l-user').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('l-pass').focus(); });
+</script>
+</body>
+</html>
