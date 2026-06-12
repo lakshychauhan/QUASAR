@@ -123,12 +123,15 @@ tr:hover td{background:rgba(0,229,255,.03)}
       <div class="stat-card"><span class="stat-icon">⏳</span><span class="stat-val" id="s-pend">—</span><span class="stat-lbl">Pending Payment</span></div>
       <div class="stat-card"><span class="stat-icon">🏠</span><span class="stat-val" id="s-accom">—</span><span class="stat-lbl">With Accommodation</span></div>
       <div class="stat-card" style="border-color:rgba(255,215,0,.3)"><span class="stat-icon">💰</span><span class="stat-val" id="s-rev" style="color:var(--gold)">—</span><span class="stat-lbl">Total Revenue (₹)</span></div>
+      <div class="stat-card" style="border-color:rgba(0,255,136,.3)"><span class="stat-icon">💳</span><span class="stat-val" id="s-pay-verified" style="color:var(--green)">—</span><span class="stat-lbl">Payments Verified</span></div>
+      <div class="stat-card" style="border-color:rgba(255,165,0,.3)"><span class="stat-icon">🔍</span><span class="stat-val" id="s-pay-pending" style="color:#ffaa00">—</span><span class="stat-lbl">Payments Pending</span></div>
       <div class="stat-card"><span class="stat-icon">💬</span><span class="stat-val" id="s-tickets">—</span><span class="stat-lbl">Open Tickets</span></div>
     </div>
 
     <!-- TABS -->
     <div class="tabs">
       <button class="tab active" id="tab-reg" onclick="switchTab('reg')">REGISTRATIONS</button>
+      <button class="tab" id="tab-pay" onclick="switchTab('pay')">PAYMENTS</button>
       <button class="tab" id="tab-con" onclick="switchTab('con')">CONTACTS</button>
     </div>
 
@@ -140,14 +143,16 @@ tr:hover td{background:rgba(0,229,255,.03)}
         <select class="filter-sel" id="reg-sport" onchange="renderRegs()">
           <option value="">All Sports</option>
           <option>Football</option><option>Cricket</option><option>Basketball</option>
-          <option>Volleyball</option><option>Tennis</option><option>Table Tennis</option>
-          <option>Badminton</option><option>Athletics</option><option>Boxing</option>
-          <option>Kabaddi</option><option>Swimming</option><option>Chess</option>
+          <option>Volleyball</option><option>Table Tennis</option>
+          <option>Badminton</option><option>Athletics</option>
+          <option>Kabaddi</option>
         </select>
         <select class="filter-sel" id="reg-status" onchange="renderRegs()">
           <option value="">All Status</option>
-          <option value="pending_payment">Pending</option>
+          <option value="pending_payment">Pending Payment</option>
+          <option value="payment_submitted">Payment Submitted</option>
           <option value="confirmed">Confirmed</option>
+          <option value="payment_rejected">Payment Rejected</option>
         </select>
         <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
         <button class="btn-refresh" id="btn-export" onclick="downloadExcel()" style="border-color:rgba(0,255,136,.4);color:#00ff88" title="Download confirmed registrations as Excel">⬇ EXPORT EXCEL</button>
@@ -161,6 +166,32 @@ tr:hover td{background:rgba(0,229,255,.03)}
             <th>Fee (₹)</th><th>Status</th><th>Registered</th><th>Actions</th>
           </tr></thead>
           <tbody id="reg-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAYMENTS PANEL -->
+    <div id="panel-pay" style="display:none">
+      <div class="toolbar">
+        <span class="section-title">Payment <span>Verification</span></span>
+        <input class="search-inp" type="text" id="pay-search" placeholder="Search by ref ID, UTR, name…" oninput="renderPays()">
+        <select class="filter-sel" id="pay-status-filter" onchange="renderPays()">
+          <option value="">All Status</option>
+          <option value="pending_verification">Pending</option>
+          <option value="verified">Verified</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
+        <span class="count-lbl" id="pay-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Ref ID</th><th>Name</th><th>UTR</th><th>Amount (₹)</th>
+            <th>Mode</th><th>Date</th><th>Screenshot</th><th>Status</th>
+            <th>Submitted</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="pay-body"></tbody>
         </table>
       </div>
     </div>
@@ -188,7 +219,7 @@ tr:hover td{background:rgba(0,229,255,.03)}
 <div class="toast-c" id="toast-c"></div>
 
 <script>
-let TOKEN = '', regs = [], cons = [];
+let TOKEN = '', regs = [], cons = [], pays = [];
 const API = '/api';
 
 // ── AUTH ─────────────────────────────────────────────────
@@ -226,12 +257,13 @@ async function api(endpoint) {
 
 async function loadAll() {
   try {
-    const [sData, rData, cData] = await Promise.all([
-      api('/stats'), api('/registrations'), api('/contacts')
+    const [sData, rData, cData, pData] = await Promise.all([
+      api('/stats'), api('/registrations'), api('/contacts'), api('/payments')
     ]);
     if (sData.success) updateStats(sData.stats);
     if (rData.success) { regs = rData.registrations; renderRegs(); }
     if (cData.success) { cons = cData.contacts; renderCons(); }
+    if (pData.success) { pays = pData.payments || []; renderPays(); }
     document.getElementById('last-refresh').textContent =
       'Last refresh: ' + new Date().toLocaleTimeString('en-IN');
     toast('Data refreshed', 's');
@@ -245,13 +277,17 @@ function updateStats(s) {
   document.getElementById('s-accom').textContent = s.withAccommodation;
   document.getElementById('s-rev').textContent = '₹' + s.totalRevenue.toLocaleString('en-IN');
   document.getElementById('s-tickets').textContent = s.openTickets;
+  document.getElementById('s-pay-verified').textContent = s.verifiedPayments || 0;
+  document.getElementById('s-pay-pending').textContent = s.pendingVerification || 0;
 }
 
 // ── TABS ──────────────────────────────────────────────────
 function switchTab(t) {
   document.getElementById('panel-reg').style.display = t==='reg'?'block':'none';
+  document.getElementById('panel-pay').style.display = t==='pay'?'block':'none';
   document.getElementById('panel-con').style.display = t==='con'?'block':'none';
   document.getElementById('tab-reg').classList.toggle('active', t==='reg');
+  document.getElementById('tab-pay').classList.toggle('active', t==='pay');
   document.getElementById('tab-con').classList.toggle('active', t==='con');
 }
 
@@ -277,7 +313,13 @@ function renderRegs() {
     tbody.innerHTML = '<tr><td colspan="12" class="empty">No registrations found</td></tr>';
     return;
   }
-  tbody.innerHTML = filtered.map(r => `
+  tbody.innerHTML = filtered.map(r => {
+    let badgeClass = 'badge-pending';
+    let badgeLabel = 'Pending';
+    if(r.status==='confirmed') { badgeClass='badge-confirmed'; badgeLabel='Confirmed'; }
+    else if(r.status==='payment_submitted') { badgeClass='badge-pending'; badgeLabel='Payment Submitted'; }
+    else if(r.status==='payment_rejected') { badgeClass=''; badgeLabel='Pay Rejected'; }
+    return `
     <tr>
       <td><span class="refid">${r.refId}</span></td>
       <td><strong>${esc(r.name)}</strong><br><span style="font-size:.75rem;color:rgba(255,255,255,.4)">${esc(r.collegeId)}</span></td>
@@ -288,7 +330,7 @@ function renderRegs() {
       <td style="font-size:.8rem">${r.sports.join(' · ')}</td>
       <td>${r.accommodation?'<span style="color:var(--green)">Yes</span>':'No'}</td>
       <td style="color:var(--accent);font-family:var(--font-m)">₹${r.fees.total.toLocaleString('en-IN')}</td>
-      <td><span class="badge ${r.status==='confirmed'?'badge-confirmed':'badge-pending'}">${r.status==='confirmed'?'Confirmed':'Pending'}</span></td>
+      <td><span class="badge ${badgeClass}" style="${r.status==='payment_rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
       <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(r.registeredAt).toLocaleDateString('en-IN')}</td>
       <td>
         <div class="actions">
@@ -297,7 +339,8 @@ function renderRegs() {
           <button class="btn-del" onclick="deleteReg('${r.refId}')">✕ Del</button>
         </div>
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 async function updateStatus(refId, status) {
@@ -331,6 +374,116 @@ async function deleteReg(refId) {
       toast(`${refId} deleted`, 's');
     }
   } catch(e) { toast('Delete failed','e'); }
+}
+
+// ── PAYMENTS ──────────────────────────────────────────────
+function renderPays() {
+  const q = (document.getElementById('pay-search')?.value || '').toLowerCase();
+  const statusFilter = document.getElementById('pay-status-filter')?.value || '';
+
+  let filtered = pays.filter(p => {
+    // Find the registration for this payment to get the name
+    const reg = regs.find(r => r.refId === p.refId);
+    const regName = reg ? reg.name.toLowerCase() : '';
+    const matchQ = !q || p.refId.toLowerCase().includes(q) ||
+      (p.utr && p.utr.toLowerCase().includes(q)) || regName.includes(q);
+    const matchStatus = !statusFilter || p.status === statusFilter;
+    return matchQ && matchStatus;
+  });
+
+  const countEl = document.getElementById('pay-count');
+  if(countEl) countEl.textContent = `${filtered.length} of ${pays.length} payments`;
+
+  const tbody = document.getElementById('pay-body');
+  if (!tbody) return;
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="empty">No payments found</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(p => {
+    const reg = regs.find(r => r.refId === p.refId);
+    const name = reg ? esc(reg.name) : '<em>Unknown</em>';
+    let badgeClass = 'badge-pending';
+    let badgeLabel = 'Pending';
+    if(p.status === 'verified') { badgeClass='badge-confirmed'; badgeLabel='Verified'; }
+    else if(p.status === 'rejected') { badgeClass=''; badgeLabel='Rejected'; }
+
+    return `
+    <tr>
+      <td><span class="refid">${p.refId}</span></td>
+      <td><strong>${name}</strong></td>
+      <td style="font-family:var(--font-m);font-size:.75rem;color:var(--gold)">${esc(p.utr)}</td>
+      <td style="color:var(--accent);font-family:var(--font-m)">₹${Number(p.amount).toLocaleString('en-IN')}</td>
+      <td style="font-size:.8rem">${esc(p.mode)}</td>
+      <td style="font-size:.8rem">${p.paymentDate || '—'}</td>
+      <td>${p.screenshotData && p.screenshotData !== '[screenshot attached]' ?
+        `<button class="btn-confirm" onclick="viewScreenshot('${p.refId}')">👁 View</button>` :
+        (p.screenshotData === '[screenshot attached]' ?
+          `<button class="btn-confirm" onclick="loadScreenshot('${p.refId}')">📷 Load</button>` : '—')
+      }</td>
+      <td><span class="badge ${badgeClass}" style="${p.status==='rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
+      <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${p.submittedAt ? new Date(p.submittedAt).toLocaleDateString('en-IN') : '—'}</td>
+      <td>
+        <div class="actions">
+          ${p.status !== 'verified' ? `<button class="btn-confirm" onclick="verifyPayment('${p.refId}','verified')">✓ Verify</button>` : ''}
+          ${p.status !== 'rejected' ? `<button class="btn-del" onclick="verifyPayment('${p.refId}','rejected')">✕ Reject</button>` : ''}
+          ${p.status === 'rejected' ? `<button class="btn-confirm" onclick="verifyPayment('${p.refId}','verified')">✓ Verify</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function verifyPayment(refId, status) {
+  const action = status === 'verified' ? 'VERIFY' : 'REJECT';
+  if (!confirm(`${action} payment for ${refId}?`)) return;
+  try {
+    const r = await fetch(`${API}/payment/${refId}/verify`, {
+      method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
+      body: JSON.stringify({status})
+    });
+    const d = await r.json();
+    if (d.success) {
+      toast(`Payment ${refId} ${status}!`, 's');
+      loadAll(); // Reload everything to get updated statuses
+    } else {
+      toast(d.message || 'Failed', 'e');
+    }
+  } catch(e) { toast('Verification failed','e'); }
+}
+
+async function loadScreenshot(refId) {
+  try {
+    const r = await fetch(`${API}/payment/${refId}/screenshot`, {
+      headers:{'x-admin-token':TOKEN}
+    });
+    const d = await r.json();
+    if (d.success && d.screenshotData) {
+      // Update local data
+      const pay = pays.find(p => p.refId === refId);
+      if(pay) pay.screenshotData = d.screenshotData;
+      viewScreenshot(refId);
+    } else {
+      toast('Screenshot not found', 'e');
+    }
+  } catch(e) { toast('Failed to load screenshot','e'); }
+}
+
+function viewScreenshot(refId) {
+  const pay = pays.find(p => p.refId === refId);
+  if (!pay || !pay.screenshotData || pay.screenshotData === '[screenshot attached]') {
+    loadScreenshot(refId);
+    return;
+  }
+  // Open screenshot in a modal/popup
+  const win = window.open('', 'Screenshot - ' + refId, 'width=600,height=700,scrollbars=yes');
+  win.document.write(`
+    <html><head><title>Payment Screenshot - ${refId}</title>
+    <style>body{margin:0;background:#0a0a14;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    img{max-width:100%;max-height:95vh;object-fit:contain}
+    h3{position:fixed;top:10px;left:10px;color:#00e5ff;font-family:monospace;font-size:12px;background:rgba(0,0,0,.8);padding:5px 10px}</style></head>
+    <body><h3>${refId}</h3><img src="${pay.screenshotData}"></body></html>`);
 }
 
 // ── CONTACTS ─────────────────────────────────────────────
