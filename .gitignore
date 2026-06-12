@@ -1,4 +1,16 @@
+# Dependencies
 node_modules/
+
+# Environment variables (NEVER commit secrets)
 .env
+.env.local
+.env.*.local
+
+# Allow .env.example as a template
+!.env.example
+
+# Build output
 .dist/
+
+# Logs
 *.log
