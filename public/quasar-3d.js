@@ -130,11 +130,45 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   }, { passive: true });
 
-  // ── ANIMATION LOOP ────────────────────────────────────────
+  // ── VISIBILITY-AWARE ANIMATION LOOP ─────────────────────
   const clock = new THREE.Clock();
+  let isCanvasVisible = true;
+  let isTabVisible = true;
+  let animFrameId = null;
 
-  (function animate() {
-    requestAnimationFrame(animate);
+  // Pause rendering when canvas is scrolled out of view
+  const canvasObserver = new IntersectionObserver((entries) => {
+    isCanvasVisible = entries[0].isIntersecting;
+    if (isCanvasVisible && isTabVisible) startLoop();
+    else stopLoop();
+  }, { threshold: 0.01 });
+  canvasObserver.observe(canvas);
+
+  // Pause rendering when tab is hidden
+  document.addEventListener('visibilitychange', () => {
+    isTabVisible = !document.hidden;
+    if (isCanvasVisible && isTabVisible) {
+      clock.start(); // Reset clock to avoid large delta after tab switch
+      startLoop();
+    } else {
+      stopLoop();
+    }
+  });
+
+  function startLoop() {
+    if (animFrameId) return; // Already running
+    animate();
+  }
+
+  function stopLoop() {
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  }
+
+  function animate() {
+    animFrameId = requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
 
     // Smooth tracking
@@ -170,5 +204,8 @@
     particles.rotation.x = t * 0.005;
 
     renderer.render(scene, camera);
-  }());
+  }
+
+  // Kick off the first frame
+  startLoop();
 }());

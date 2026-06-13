@@ -1,0 +1,113 @@
+const { z } = require('zod');
+
+const ALLOWED_SPORTS = [
+  'Cricket', 'Football', 'Volleyball', 'Basketball',
+  'Kabaddi', 'Badminton', 'Athletics', 'Table Tennis'
+];
+
+// Validation middleware
+const validate = (schema) => (req, res, next) => {
+  const result = schema.safeParse(req.body);
+  if (!result.success) {
+    // Collect error messages and deduplicate them
+    const errors = [...new Set(result.error.errors.map(err => err.message))];
+    return res.status(400).json({ success: false, errors });
+  }
+  // Replace req.body with the sanitized/parsed data from Zod
+  req.body = result.data;
+  next();
+};
+
+const signupSchema = z.object({
+  name: z.string({ required_error: 'Full name is required' })
+    .trim()
+    .min(1, 'Full name is required'),
+  email: z.string({ required_error: 'Valid email is required' })
+    .trim()
+    .email('Valid email is required'),
+  phone: z.string({ required_error: 'Valid phone number is required' })
+    .trim()
+    .regex(/^[+\d\s-]{7,15}$/, 'Valid phone number is required'),
+  password: z.string({ required_error: 'Password must be at least 6 characters' })
+    .min(6, 'Password must be at least 6 characters')
+});
+
+const loginSchema = z.object({
+  email: z.string({ required_error: 'Email and password are required' })
+    .trim()
+    .min(1, 'Email and password are required'),
+  password: z.string({ required_error: 'Email and password are required' })
+    .min(1, 'Email and password are required')
+});
+
+const registerSchema = z.object({
+  name: z.string({ required_error: 'Full name is required' })
+    .trim()
+    .min(1, 'Full name is required'),
+  collegeId: z.string({ required_error: 'College ID is required' })
+    .trim()
+    .min(1, 'College ID is required'),
+  college: z.string({ required_error: 'College name is required' })
+    .trim()
+    .min(1, 'College name is required'),
+  year: z.union([z.number(), z.string()], { required_error: 'Year of study is required' })
+    .transform(val => Number(val))
+    .refine(val => !isNaN(val) && val > 0, 'Year of study is required'),
+  email: z.string({ required_error: 'Valid email is required' })
+    .trim()
+    .email('Valid email is required'),
+  phone: z.string({ required_error: 'Valid phone number is required' })
+    .trim()
+    .regex(/^[+\d\s-]{7,15}$/, 'Valid phone number is required'),
+  sports: z.array(z.string(), { required_error: 'Select at least one sport' })
+    .min(1, 'Select at least one sport')
+    .refine(
+      (sports) => sports.every(sport => ALLOWED_SPORTS.includes(sport)),
+      (sports) => {
+        const invalid = sports.filter(s => !ALLOWED_SPORTS.includes(s));
+        return { message: `Invalid sport(s): ${invalid.join(', ')}` };
+      }
+    ),
+  accommodation: z.string().optional().default('no')
+});
+
+const paymentSubmitSchema = z.object({
+  refId: z.string({ required_error: 'Registration Reference ID is required' })
+    .trim()
+    .min(1, 'Registration Reference ID is required'),
+  utr: z.string({ required_error: 'UTR/Transaction ID is required' })
+    .trim()
+    .min(1, 'UTR/Transaction ID is required'),
+  amount: z.union([z.number(), z.string()], { required_error: 'Valid payment amount is required' })
+    .transform(val => Number(val))
+    .refine(val => !isNaN(val) && val > 0, 'Valid payment amount is required'),
+  mode: z.string({ required_error: 'Payment mode is required' })
+    .min(1, 'Payment mode is required'),
+  paymentDate: z.string({ required_error: 'Payment date is required' })
+    .min(1, 'Payment date is required'),
+  screenshotData: z.string({ required_error: 'Payment screenshot is mandatory' })
+    .min(1, 'Payment screenshot is mandatory')
+});
+
+const contactSchema = z.object({
+  name: z.string({ required_error: 'Name is required' })
+    .trim()
+    .min(1, 'Name is required'),
+  email: z.string({ required_error: 'Valid email is required' })
+    .trim()
+    .email('Valid email is required'),
+  queryType: z.string().optional().default('General Enquiry'),
+  message: z.string({ required_error: 'Message is required' })
+    .trim()
+    .min(1, 'Message is required')
+});
+
+module.exports = {
+  validate,
+  ALLOWED_SPORTS,
+  signupSchema,
+  loginSchema,
+  registerSchema,
+  paymentSubmitSchema,
+  contactSchema
+};

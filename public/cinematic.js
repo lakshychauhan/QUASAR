@@ -31,6 +31,17 @@
 
   document.addEventListener("DOMContentLoaded", start);
 
+  // Expose targeted smooth scroll helper globally
+  window.smoothScrollTo = function (target, offset = -80) {
+    const el = typeof target === "string" ? (target.startsWith("#") ? document.querySelector(target) : document.getElementById(target)) : target;
+    if (!el) return;
+    if (state.lenis) {
+      state.lenis.scrollTo(el, { offset, duration: 1.6 });
+    } else {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   function start() {
     injectCinematicCss();
     createProgressBar();
@@ -400,15 +411,7 @@
       });
     });
 
-    // Also override scrollIntoView calls to use Lenis
-    const origScrollIntoView = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function(opts) {
-      if (state.lenis && opts && opts.behavior === 'smooth') {
-        state.lenis.scrollTo(this, { offset: -80, duration: 1.6 });
-      } else {
-        origScrollIntoView.call(this, opts);
-      }
-    };
+
   }
 
   function initScrollProgress() {

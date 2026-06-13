@@ -1,8 +1,17 @@
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const compression = require('compression');
+const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
+const fs = require('fs');
+const logger = require('./logger');
+
+// ── Ensure uploads directory exists ──
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 // ─────────────────────────────────────────────
 //  GOOGLE SHEETS WEBHOOK
@@ -17,31 +26,144 @@ async function pushToSheets(payload) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    console.log(`[Sheets] ✓ Pushed ${payload.type} to Google Sheet`);
+    logger.info(`[Sheets] Pushed ${payload.type} to Google Sheet`, { type: payload.type });
   } catch (err) {
-    console.error('[Sheets] ✗ Failed to push to Google Sheet:', err.message);
+    logger.error(`[Sheets] Failed to push to Google Sheet: ${err.message}`, { error: err });
   }
 }
 
 const app = express();
-app.use(cors());
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://accounts.google.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net", "https://unpkg.com"],
+      scriptSrcAttr: ["'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
+      imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://images.unsplash.com", "https://*.unsplash.com"],
+      frameSrc: ["'self'", "https://accounts.google.com"],
+      connectSrc: ["'self'", "https://accounts.google.com"]
+    }
+  }
+}));
+
+app.use(compression());
+
+// HTTP Request Logger Middleware
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    logger.info(`${req.method} ${req.originalUrl} - ${res.statusCode} (${duration}ms)`, {
+      method: req.method,
+      url: req.originalUrl,
+      status: res.statusCode,
+      durationMs: duration,
+      ip: req.ip,
+      userAgent: req.headers['user-agent']
+    });
+  });
+  next();
+});
+
+// ─────────────────────────────────────────────
+//  CORS & CSRF PROTECTION
+// ─────────────────────────────────────────────
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || `http://localhost:${process.env.PORT || 3000}`)
+  .split(',').map(o => o.trim());
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (same-origin, curl, mobile apps)
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Blocked by CORS'));
+    }
+  },
+  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'x-user-token', 'x-admin-token'],
+  credentials: true
+}));
+
+// CSRF protection: verify Origin/Referer on state-changing requests
+app.use((req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+
+  // Verify Content-Type is JSON (browsers can't send cross-origin JSON without CORS preflight)
+  const contentType = req.headers['content-type'] || '';
+  if (!contentType.includes('application/json')) {
+    return res.status(403).json({ success: false, message: 'Invalid Content-Type — JSON required' });
+  }
+
+  // Verify Origin or Referer matches allowed origins
+  const origin = req.headers['origin'];
+  const referer = req.headers['referer'];
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+    return res.status(403).json({ success: false, message: 'Cross-origin request blocked' });
+  }
+  if (!origin && referer) {
+    const refOrigin = new URL(referer).origin;
+    if (!ALLOWED_ORIGINS.includes(refOrigin)) {
+      return res.status(403).json({ success: false, message: 'Cross-origin request blocked' });
+    }
+  }
+
+  next();
+});
+
 app.use(express.json({ limit: '10mb' })); // Increased for screenshot uploads
 app.use(express.static(path.join(__dirname, '../public')));
 
-// ── Allowed sports (only 8) ──
-const ALLOWED_SPORTS = [
-  'Cricket', 'Football', 'Volleyball', 'Basketball',
-  'Kabaddi', 'Badminton', 'Athletics', 'Table Tennis'
-];
+// ─────────────────────────────────────────────
+//  RATE LIMITING
+// ─────────────────────────────────────────────
+const rateLimit = require('express-rate-limit');
 
-// ── In-memory data store (replace with DB in production) ──
-const db = {
-  registrations: [],
-  contacts: [],
-  users: [],
-  payments: [],
-  admins: [{ username: 'admin', password: 'quasar@2026', role: 'superadmin' }]
-};
+// Strict: auth endpoints (brute-force protection)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,                   // 5 attempts per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many attempts. Please try again after 15 minutes.' }
+});
+
+// Moderate: form submissions (spam protection)
+const submitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,                  // 10 submissions per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many submissions. Please try again later.' }
+});
+
+// General: all API routes (DDoS baseline)
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,                 // 100 requests per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many requests. Please slow down.' }
+});
+
+app.use('/api/', generalLimiter);
+
+// ── Allowed sports & request validation ──
+const {
+  validate,
+  ALLOWED_SPORTS,
+  signupSchema,
+  loginSchema,
+  registerSchema,
+  paymentSubmitSchema,
+  contactSchema
+} = require('./validation');
+
+// ── Database persistence ──
+const db = require('./database');
 
 // ─────────────────────────────────────────────
 //  HELPERS
@@ -67,49 +189,62 @@ function userAuth(req, res, next) {
   const token = req.headers['x-user-token'];
   if (!token) return res.status(401).json({ success: false, message: 'Please login to continue' });
   
-  const user = db.users.find(u => u.token === token);
+  const user = db.prepare('SELECT * FROM users WHERE token = ?').get(token);
   if (!user) return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
   
   req.user = user;
   next();
 }
 
+// GET /api/health — Health check endpoint
+app.get('/api/health', (req, res) => {
+  let dbStatus = 'ok';
+  try {
+    db.prepare('SELECT 1').get();
+  } catch (err) {
+    dbStatus = 'unhealthy';
+  }
+
+  res.json({
+    status: dbStatus === 'ok' ? 'ok' : 'error',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    database: dbStatus
+  });
+});
+
 // ─────────────────────────────────────────────
 //  USER AUTH ENDPOINTS
 // ─────────────────────────────────────────────
 
 // POST /api/auth/signup — Create user account
-app.post('/api/auth/signup', (req, res) => {
+app.post('/api/auth/signup', authLimiter, validate(signupSchema), async (req, res) => {
   const { name, email, phone, password } = req.body;
 
-  const errors = [];
-  if (!name?.trim()) errors.push('Full name is required');
-  if (!email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) errors.push('Valid email is required');
-  if (!phone?.match(/^[+\d\s-]{7,15}$/)) errors.push('Valid phone number is required');
-  if (!password || password.length < 6) errors.push('Password must be at least 6 characters');
-
-  if (errors.length) return res.status(400).json({ success: false, errors });
-
   // Check duplicate
-  const existing = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  const existing = db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
   if (existing) return res.status(409).json({
     success: false,
     errors: ['An account with this email already exists. Please login.']
   });
 
+  const hashedPassword = await bcrypt.hash(password, 10);
   const token = generateUserToken(email);
   const user = {
     id: uuidv4(),
     name: name.trim(),
     email: email.toLowerCase().trim(),
     phone: phone.trim(),
-    password, // In production, use bcrypt
+    password: hashedPassword,
     token,
     provider: 'email',
     createdAt: new Date().toISOString()
   };
 
-  db.users.push(user);
+  db.prepare(`
+    INSERT INTO users (id, name, email, phone, password, token, provider, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(user.id, user.name, user.email, user.phone, user.password, user.token, user.provider, user.createdAt);
 
   res.json({
     success: true,
@@ -120,22 +255,21 @@ app.post('/api/auth/signup', (req, res) => {
 });
 
 // POST /api/auth/login — Authenticate user
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
-    return res.status(400).json({ success: false, errors: ['Email and password are required'] });
+  const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
+  if (!user || !user.password || !await bcrypt.compare(password, user.password)) {
+    return res.status(401).json({ success: false, message: 'Invalid email or password' });
   }
 
-  const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-  if (!user) return res.status(401).json({ success: false, message: 'Invalid email or password' });
-
   // Refresh token
-  user.token = generateUserToken(email);
+  const token = generateUserToken(email);
+  db.prepare('UPDATE users SET token = ? WHERE id = ?').run(token, user.id);
 
   res.json({
     success: true,
-    token: user.token,
+    token: token,
     user: { id: user.id, name: user.name, email: user.email, phone: user.phone, provider: user.provider },
     message: 'Login successful! Welcome back.'
   });
@@ -149,11 +283,13 @@ app.post('/api/auth/google', (req, res) => {
     return res.status(400).json({ success: false, errors: ['Google account info is required'] });
   }
 
-  let user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  let user = db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
 
   if (user) {
     // Existing user — update token
-    user.token = generateUserToken(email);
+    const token = generateUserToken(email);
+    db.prepare('UPDATE users SET token = ?, googleId = ? WHERE id = ?').run(token, googleId, user.id);
+    user.token = token;
     user.googleId = googleId;
   } else {
     // New user via Google
@@ -169,7 +305,10 @@ app.post('/api/auth/google', (req, res) => {
       provider: 'google',
       createdAt: new Date().toISOString()
     };
-    db.users.push(user);
+    db.prepare(`
+      INSERT INTO users (id, name, email, phone, password, googleId, token, provider, createdAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(user.id, user.name, user.email, user.phone, user.password, user.googleId, user.token, user.provider, user.createdAt);
   }
 
   res.json({
@@ -184,14 +323,31 @@ app.post('/api/auth/google', (req, res) => {
 app.get('/api/auth/me', userAuth, (req, res) => {
   const user = req.user;
   // Also check if user has registrations
-  const registrations = db.registrations.filter(r => r.email === user.email);
-  const payments = db.payments.filter(p => registrations.some(r => r.refId === p.refId));
+  const regRows = db.prepare('SELECT * FROM registrations WHERE email = ?').all(user.email);
+  const registrations = regRows.map(r => ({
+    refId: r.refId,
+    sports: JSON.parse(r.sports),
+    fees: { sportFee: r.sportFee, accomFee: r.accomFee, total: r.totalFee },
+    status: r.status
+  }));
+
+  const pRows = db.prepare(`
+    SELECT p.* FROM payments p
+    JOIN registrations r ON p.refId = r.refId
+    WHERE r.email = ?
+  `).all(user.email);
+  const payments = pRows.map(p => ({
+    refId: p.refId,
+    utr: p.utr,
+    amount: p.amount,
+    status: p.status
+  }));
 
   res.json({
     success: true,
     user: { id: user.id, name: user.name, email: user.email, phone: user.phone, provider: user.provider },
-    registrations: registrations.map(r => ({ refId: r.refId, sports: r.sports, fees: r.fees, status: r.status })),
-    payments: payments.map(p => ({ refId: p.refId, utr: p.utr, amount: p.amount, status: p.status }))
+    registrations,
+    payments
   });
 });
 
@@ -200,29 +356,11 @@ app.get('/api/auth/me', userAuth, (req, res) => {
 // ─────────────────────────────────────────────
 
 // POST /api/register  — submit registration (requires user auth)
-app.post('/api/register', userAuth, (req, res) => {
+app.post('/api/register', submitLimiter, userAuth, validate(registerSchema), (req, res) => {
   const { name, collegeId, college, year, email, phone, sports, accommodation } = req.body;
 
-  // Basic validation
-  const errors = [];
-  if (!name?.trim())       errors.push('Full name is required');
-  if (!collegeId?.trim())  errors.push('College ID is required');
-  if (!college?.trim())    errors.push('College name is required');
-  if (!year)               errors.push('Year of study is required');
-  if (!email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) errors.push('Valid email is required');
-  if (!phone?.match(/^[+\d\s-]{7,15}$/))            errors.push('Valid phone number is required');
-  if (!sports?.length)     errors.push('Select at least one sport');
-
-  // Validate sports are allowed
-  if (sports?.length) {
-    const invalid = sports.filter(s => !ALLOWED_SPORTS.includes(s));
-    if (invalid.length) errors.push(`Invalid sport(s): ${invalid.join(', ')}`);
-  }
-
-  if (errors.length) return res.status(400).json({ success: false, errors });
-
   // Check duplicate
-  const dup = db.registrations.find(r => r.email.toLowerCase() === email.toLowerCase());
+  const dup = db.prepare('SELECT * FROM registrations WHERE LOWER(email) = LOWER(?)').get(email);
   if (dup) return res.status(409).json({
     success: false,
     errors: [`Email already registered. Your Ref ID: ${dup.refId}`]
@@ -246,7 +384,27 @@ app.post('/api/register', userAuth, (req, res) => {
     registeredAt: new Date().toISOString()
   };
 
-  db.registrations.push(registration);
+  db.prepare(`
+    INSERT INTO registrations (id, refId, userId, name, collegeId, college, year, email, phone, sports, accommodation, sportFee, accomFee, totalFee, status, registeredAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    registration.id,
+    registration.refId,
+    registration.userId,
+    registration.name,
+    registration.collegeId,
+    registration.college,
+    registration.year,
+    registration.email,
+    registration.phone,
+    JSON.stringify(registration.sports),
+    registration.accommodation ? 1 : 0,
+    registration.fees.sportFee,
+    registration.fees.accomFee,
+    registration.fees.total,
+    registration.status,
+    registration.registeredAt
+  );
 
   // Forward to Google Sheets (non-blocking)
   pushToSheets({
@@ -279,10 +437,28 @@ app.post('/api/register', userAuth, (req, res) => {
 
 // GET /api/registration/:refId  — lookup by ref ID
 app.get('/api/registration/:refId', (req, res) => {
-  const reg = db.registrations.find(r => r.refId === req.params.refId.toUpperCase());
-  if (!reg) return res.status(404).json({ success: false, message: 'Registration not found' });
+  const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(req.params.refId.toUpperCase());
+  if (!regRow) return res.status(404).json({ success: false, message: 'Registration not found' });
+  
+  const reg = {
+    id: regRow.id,
+    refId: regRow.refId,
+    userId: regRow.userId,
+    name: regRow.name,
+    collegeId: regRow.collegeId,
+    college: regRow.college,
+    year: regRow.year,
+    email: regRow.email,
+    phone: regRow.phone,
+    sports: JSON.parse(regRow.sports),
+    accommodation: regRow.accommodation === 1,
+    fees: { sportFee: regRow.sportFee, accomFee: regRow.accomFee, total: regRow.totalFee },
+    status: regRow.status,
+    registeredAt: regRow.registeredAt
+  };
+
   // Include payment status if exists
-  const payment = db.payments.find(p => p.refId === reg.refId);
+  const payment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(reg.refId.toUpperCase());
   const paymentInfo = payment ? {
     paymentId: payment.paymentId,
     utr: payment.utr,
@@ -291,31 +467,74 @@ app.get('/api/registration/:refId', (req, res) => {
     submittedAt: payment.submittedAt,
     verifiedAt: payment.verifiedAt
   } : null;
+
   res.json({ success: true, registration: reg, payment: paymentInfo });
 });
 
 // GET /api/registrations  — admin: list all
 app.get('/api/registrations', adminAuth, (req, res) => {
   const sport = req.query.sport;
-  const data = sport
-    ? db.registrations.filter(r => r.sports.includes(sport))
-    : db.registrations;
+  let rows;
+  if (sport) {
+    rows = db.prepare('SELECT * FROM registrations WHERE sports LIKE ?').all(`%"${sport}"%`);
+  } else {
+    rows = db.prepare('SELECT * FROM registrations').all();
+  }
+  
+  const data = rows.map(r => ({
+    id: r.id,
+    refId: r.refId,
+    userId: r.userId,
+    name: r.name,
+    collegeId: r.collegeId,
+    college: r.college,
+    year: r.year,
+    email: r.email,
+    phone: r.phone,
+    sports: JSON.parse(r.sports),
+    accommodation: r.accommodation === 1,
+    fees: { sportFee: r.sportFee, accomFee: r.accomFee, total: r.totalFee },
+    status: r.status,
+    registeredAt: r.registeredAt
+  }));
+
   res.json({ success: true, count: data.length, registrations: data });
 });
 
 // PATCH /api/registration/:refId/status  — admin: update status
 app.patch('/api/registration/:refId/status', adminAuth, (req, res) => {
-  const reg = db.registrations.find(r => r.refId === req.params.refId.toUpperCase());
-  if (!reg) return res.status(404).json({ success: false, message: 'Not found' });
-  reg.status = req.body.status || reg.status;
+  const refId = req.params.refId.toUpperCase();
+  const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(refId);
+  if (!regRow) return res.status(404).json({ success: false, message: 'Not found' });
+
+  const newStatus = req.body.status || regRow.status;
+  db.prepare('UPDATE registrations SET status = ? WHERE UPPER(refId) = ?').run(newStatus, refId);
+
+  const reg = {
+    id: regRow.id,
+    refId: regRow.refId,
+    userId: regRow.userId,
+    name: regRow.name,
+    collegeId: regRow.collegeId,
+    college: regRow.college,
+    year: regRow.year,
+    email: regRow.email,
+    phone: regRow.phone,
+    sports: JSON.parse(regRow.sports),
+    accommodation: regRow.accommodation === 1,
+    fees: { sportFee: regRow.sportFee, accomFee: regRow.accomFee, total: regRow.totalFee },
+    status: newStatus,
+    registeredAt: regRow.registeredAt
+  };
+
   res.json({ success: true, registration: reg });
 });
 
 // DELETE /api/registration/:refId  — admin: delete
 app.delete('/api/registration/:refId', adminAuth, (req, res) => {
-  const idx = db.registrations.findIndex(r => r.refId === req.params.refId.toUpperCase());
-  if (idx === -1) return res.status(404).json({ success: false, message: 'Not found' });
-  db.registrations.splice(idx, 1);
+  const refId = req.params.refId.toUpperCase();
+  const result = db.prepare('DELETE FROM registrations WHERE UPPER(refId) = ?').run(refId);
+  if (result.changes === 0) return res.status(404).json({ success: false, message: 'Not found' });
   res.json({ success: true, message: 'Registration deleted' });
 });
 
@@ -324,28 +543,36 @@ app.delete('/api/registration/:refId', adminAuth, (req, res) => {
 // ─────────────────────────────────────────────
 
 // POST /api/payment/submit — Submit payment proof (requires user auth)
-app.post('/api/payment/submit', userAuth, (req, res) => {
+app.post('/api/payment/submit', submitLimiter, userAuth, validate(paymentSubmitSchema), (req, res) => {
   const { refId, utr, amount, mode, paymentDate, screenshotData } = req.body;
 
-  const errors = [];
-  if (!refId?.trim()) errors.push('Registration Reference ID is required');
-  if (!utr?.trim()) errors.push('UTR/Transaction ID is required');
-  if (!amount || isNaN(amount) || Number(amount) <= 0) errors.push('Valid payment amount is required');
-  if (!mode) errors.push('Payment mode is required');
-  if (!paymentDate) errors.push('Payment date is required');
-  if (!screenshotData) errors.push('Payment screenshot is mandatory');
-
-  if (errors.length) return res.status(400).json({ success: false, errors });
-
   // Verify registration exists and belongs to user
-  const reg = db.registrations.find(r => r.refId === refId.toUpperCase());
-  if (!reg) return res.status(404).json({ success: false, message: 'Registration not found' });
+  const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(refId.toUpperCase());
+  if (!regRow) return res.status(404).json({ success: false, message: 'Registration not found' });
+  
+  const reg = {
+    id: regRow.id,
+    refId: regRow.refId,
+    userId: regRow.userId,
+    name: regRow.name,
+    collegeId: regRow.collegeId,
+    college: regRow.college,
+    year: regRow.year,
+    email: regRow.email,
+    phone: regRow.phone,
+    sports: JSON.parse(regRow.sports),
+    accommodation: regRow.accommodation === 1,
+    fees: { sportFee: regRow.sportFee, accomFee: regRow.accomFee, total: regRow.totalFee },
+    status: regRow.status,
+    registeredAt: regRow.registeredAt
+  };
+
   if (reg.email !== req.user.email) {
     return res.status(403).json({ success: false, message: 'This registration does not belong to you' });
   }
 
   // Check for existing payment
-  const existingPayment = db.payments.find(p => p.refId === refId.toUpperCase());
+  const existingPayment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(refId.toUpperCase());
   if (existingPayment) {
     return res.status(409).json({
       success: false,
@@ -353,27 +580,61 @@ app.post('/api/payment/submit', userAuth, (req, res) => {
     });
   }
 
+  // Save screenshot to disk instead of keeping in memory
+  const paymentId = 'PAY-' + Math.random().toString(36).toUpperCase().substr(2, 8);
+  let screenshotPath = null;
+  try {
+    // Extract mime type and raw base64 data
+    const matches = screenshotData.match(/^data:image\/(\w+);base64,(.+)$/);
+    const ext = matches ? matches[1] : 'png';
+    const base64Data = matches ? matches[2] : screenshotData;
+    const filename = `${paymentId}.${ext}`;
+    screenshotPath = path.join(UPLOADS_DIR, filename);
+    fs.writeFileSync(screenshotPath, Buffer.from(base64Data, 'base64'));
+  } catch (err) {
+    logger.error(`[Upload] Failed to save screenshot: ${err.message}`, { error: err });
+    return res.status(500).json({ success: false, message: 'Failed to save payment screenshot' });
+  }
+
   const payment = {
     id: uuidv4(),
-    paymentId: 'PAY-' + Math.random().toString(36).toUpperCase().substr(2, 8),
+    paymentId,
     refId: refId.toUpperCase(),
     userId: req.user.id,
     utr: utr.trim(),
     amount: Number(amount),
     mode,
     paymentDate,
-    screenshotData, // Base64 encoded image
+    screenshotPath, // File path on disk (not base64)
     status: 'pending_verification',
     submittedAt: new Date().toISOString(),
     verifiedAt: null,
     verifiedBy: null
   };
 
-  db.payments.push(payment);
+  db.prepare(`
+    INSERT INTO payments (id, paymentId, refId, userId, utr, amount, mode, paymentDate, screenshotPath, status, submittedAt, verifiedAt, verifiedBy)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    payment.id,
+    payment.paymentId,
+    payment.refId,
+    payment.userId,
+    payment.utr,
+    payment.amount,
+    payment.mode,
+    payment.paymentDate,
+    payment.screenshotPath,
+    payment.status,
+    payment.submittedAt,
+    payment.verifiedAt,
+    payment.verifiedBy
+  );
 
   // Update registration status (don't overwrite admin confirmations)
   if (reg.status !== 'confirmed') {
-    reg.status = 'payment_submitted';
+    db.prepare('UPDATE registrations SET status = ? WHERE UPPER(refId) = ?').run('payment_submitted', refId.toUpperCase());
+    payment.status = 'payment_submitted'; // update memory object for log
   }
 
   // Forward to Google Sheets (non-blocking)
@@ -400,7 +661,7 @@ app.post('/api/payment/submit', userAuth, (req, res) => {
 
 // GET /api/payment/:refId — Get payment status
 app.get('/api/payment/:refId', userAuth, (req, res) => {
-  const payment = db.payments.find(p => p.refId === req.params.refId.toUpperCase());
+  const payment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(req.params.refId.toUpperCase());
   if (!payment) return res.json({ success: true, payment: null, message: 'No payment found for this registration' });
 
   res.json({
@@ -421,7 +682,8 @@ app.get('/api/payment/:refId', userAuth, (req, res) => {
 
 // PATCH /api/payment/:refId/verify — Admin: verify/reject payment
 app.patch('/api/payment/:refId/verify', adminAuth, (req, res) => {
-  const payment = db.payments.find(p => p.refId === req.params.refId.toUpperCase());
+  const refId = req.params.refId.toUpperCase();
+  const payment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(refId);
   if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
 
   const { status } = req.body; // 'verified' or 'rejected'
@@ -429,38 +691,68 @@ app.patch('/api/payment/:refId/verify', adminAuth, (req, res) => {
     return res.status(400).json({ success: false, message: 'Status must be "verified" or "rejected"' });
   }
 
-  payment.status = status;
-  payment.verifiedAt = new Date().toISOString();
-  payment.verifiedBy = 'admin';
+  const verifiedAt = new Date().toISOString();
+  const verifiedBy = 'admin';
+
+  db.prepare('UPDATE payments SET status = ?, verifiedAt = ?, verifiedBy = ? WHERE UPPER(refId) = ?').run(
+    status,
+    verifiedAt,
+    verifiedBy,
+    refId
+  );
 
   // Update registration status accordingly
-  const reg = db.registrations.find(r => r.refId === payment.refId);
-  if (reg) {
-    reg.status = status === 'verified' ? 'confirmed' : 'payment_rejected';
+  const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(refId);
+  if (regRow) {
+    const regStatus = status === 'verified' ? 'confirmed' : 'payment_rejected';
+    db.prepare('UPDATE registrations SET status = ? WHERE UPPER(refId) = ?').run(regStatus, refId);
   }
 
-  res.json({ success: true, payment, message: `Payment ${status} successfully` });
+  res.json({ 
+    success: true, 
+    payment: {
+      ...payment,
+      status,
+      verifiedAt,
+      verifiedBy
+    }, 
+    message: `Payment ${status} successfully` 
+  });
 });
 
 // GET /api/payments — Admin: list all payments
 app.get('/api/payments', adminAuth, (req, res) => {
+  const rows = db.prepare('SELECT * FROM payments').all();
   res.json({
     success: true,
-    count: db.payments.length,
-    payments: db.payments.map(p => ({
+    count: rows.length,
+    payments: rows.map(p => ({
       ...p,
-      screenshotData: p.screenshotData ? '[screenshot attached]' : null // Don't send full base64 in list
+      screenshotPath: p.screenshotPath ? '[screenshot on disk]' : null
     }))
   });
 });
 
-// GET /api/payment/:refId/screenshot — Admin: get payment screenshot
+// GET /api/payment/:refId/screenshot — Admin: get payment screenshot from disk
 app.get('/api/payment/:refId/screenshot', adminAuth, (req, res) => {
-  const payment = db.payments.find(p => p.refId === req.params.refId.toUpperCase());
-  if (!payment || !payment.screenshotData) {
+  const payment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(req.params.refId.toUpperCase());
+  if (!payment || !payment.screenshotPath) {
     return res.status(404).json({ success: false, message: 'Screenshot not found' });
   }
-  res.json({ success: true, screenshotData: payment.screenshotData });
+
+  // Read file from disk and send as image
+  try {
+    if (!fs.existsSync(payment.screenshotPath)) {
+      return res.status(404).json({ success: false, message: 'Screenshot file missing from disk' });
+    }
+    const ext = path.extname(payment.screenshotPath).slice(1) || 'png';
+    const imageBuffer = fs.readFileSync(payment.screenshotPath);
+    const base64 = `data:image/${ext};base64,${imageBuffer.toString('base64')}`;
+    res.json({ success: true, screenshotData: base64 });
+  } catch (err) {
+    logger.error(`[Upload] Failed to read screenshot: ${err.message}`, { error: err });
+    res.status(500).json({ success: false, message: 'Failed to read screenshot' });
+  }
 });
 
 // ─────────────────────────────────────────────
@@ -468,14 +760,8 @@ app.get('/api/payment/:refId/screenshot', adminAuth, (req, res) => {
 // ─────────────────────────────────────────────
 
 // POST /api/contact  — submit enquiry
-app.post('/api/contact', (req, res) => {
+app.post('/api/contact', submitLimiter, validate(contactSchema), (req, res) => {
   const { name, email, queryType, message } = req.body;
-
-  const errors = [];
-  if (!name?.trim())    errors.push('Name is required');
-  if (!email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) errors.push('Valid email is required');
-  if (!message?.trim()) errors.push('Message is required');
-  if (errors.length) return res.status(400).json({ success: false, errors });
 
   const contact = {
     id: uuidv4(),
@@ -488,7 +774,19 @@ app.post('/api/contact', (req, res) => {
     submittedAt: new Date().toISOString()
   };
 
-  db.contacts.push(contact);
+  db.prepare(`
+    INSERT INTO contacts (id, ticketId, name, email, queryType, message, status, submittedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    contact.id,
+    contact.ticketId,
+    contact.name,
+    contact.email,
+    contact.queryType,
+    contact.message,
+    contact.status,
+    contact.submittedAt
+  );
 
   // Forward to Google Sheets (non-blocking)
   pushToSheets({
@@ -511,41 +809,73 @@ app.post('/api/contact', (req, res) => {
 
 // GET /api/contacts  — admin: list all contacts
 app.get('/api/contacts', adminAuth, (req, res) => {
-  res.json({ success: true, count: db.contacts.length, contacts: db.contacts });
+  const rows = db.prepare('SELECT * FROM contacts').all();
+  res.json({ success: true, count: rows.length, contacts: rows });
 });
 
 // PATCH /api/contact/:ticketId/status
 app.patch('/api/contact/:ticketId/status', adminAuth, (req, res) => {
-  const c = db.contacts.find(c => c.ticketId === req.params.ticketId.toUpperCase());
-  if (!c) return res.status(404).json({ success: false, message: 'Ticket not found' });
-  c.status = req.body.status || c.status;
-  res.json({ success: true, contact: c });
+  const ticketId = req.params.ticketId.toUpperCase();
+  const contactRow = db.prepare('SELECT * FROM contacts WHERE UPPER(ticketId) = ?').get(ticketId);
+  if (!contactRow) return res.status(404).json({ success: false, message: 'Ticket not found' });
+  
+  const newStatus = req.body.status || contactRow.status;
+  db.prepare('UPDATE contacts SET status = ? WHERE UPPER(ticketId) = ?').run(newStatus, ticketId);
+
+  res.json({ 
+    success: true, 
+    contact: {
+      ...contactRow,
+      status: newStatus
+    }
+  });
 });
 
 // ─────────────────────────────────────────────
 //  STATS ENDPOINT
 // ─────────────────────────────────────────────
 app.get('/api/stats', adminAuth, (req, res) => {
-  const regs = db.registrations;
+  const totalRegistrations = db.prepare('SELECT COUNT(*) as count FROM registrations').get().count;
+  const pendingPayment = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE status = 'pending_payment'").get().count;
+  const paymentSubmitted = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE status = 'payment_submitted'").get().count;
+  const confirmed = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE status = 'confirmed'").get().count;
+  const withAccommodation = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE accommodation = 1").get().count;
+  
+  const totalRevenue = db.prepare('SELECT SUM(totalFee) as sum FROM registrations').get().sum || 0;
+  
+  // Sport breakdown
   const sportCounts = {};
-  regs.forEach(r => r.sports.forEach(s => { sportCounts[s] = (sportCounts[s] || 0) + 1; }));
-  const totalRevenue = regs.reduce((sum, r) => sum + r.fees.total, 0);
+  const regRows = db.prepare('SELECT sports FROM registrations').all();
+  regRows.forEach(row => {
+    try {
+      const sports = JSON.parse(row.sports);
+      sports.forEach(s => {
+        sportCounts[s] = (sportCounts[s] || 0) + 1;
+      });
+    } catch (e) {}
+  });
+
+  const openTickets = db.prepare("SELECT COUNT(*) as count FROM contacts WHERE status = 'open'").get().count;
+  const totalUsers = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+  const totalPayments = db.prepare('SELECT COUNT(*) as count FROM payments').get().count;
+  const verifiedPayments = db.prepare("SELECT COUNT(*) as count FROM payments WHERE status = 'verified'").get().count;
+  const pendingVerification = db.prepare("SELECT COUNT(*) as count FROM payments WHERE status = 'pending_verification'").get().count;
 
   res.json({
     success: true,
     stats: {
-      totalRegistrations: regs.length,
-      pendingPayment: regs.filter(r => r.status === 'pending_payment').length,
-      paymentSubmitted: regs.filter(r => r.status === 'payment_submitted').length,
-      confirmed: regs.filter(r => r.status === 'confirmed').length,
-      withAccommodation: regs.filter(r => r.accommodation).length,
+      totalRegistrations,
+      pendingPayment,
+      paymentSubmitted,
+      confirmed,
+      withAccommodation,
       totalRevenue,
       sportBreakdown: sportCounts,
-      openTickets: db.contacts.filter(c => c.status === 'open').length,
-      totalUsers: db.users.length,
-      totalPayments: db.payments.length,
-      verifiedPayments: db.payments.filter(p => p.status === 'verified').length,
-      pendingVerification: db.payments.filter(p => p.status === 'pending_verification').length
+      openTickets,
+      totalUsers,
+      totalPayments,
+      verifiedPayments,
+      pendingVerification
     }
   });
 });
@@ -553,20 +883,51 @@ app.get('/api/stats', adminAuth, (req, res) => {
 // ─────────────────────────────────────────────
 //  ADMIN AUTH
 // ─────────────────────────────────────────────
-app.post('/api/admin/login', (req, res) => {
+const ADMIN_SESSION_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+app.post('/api/admin/login', authLimiter, (req, res) => {
   const { username, password } = req.body;
-  const admin = db.admins.find(a => a.username === username && a.password === password);
-  if (!admin) return res.status(401).json({ success: false, message: 'Invalid credentials' });
-  // Simple token (use JWT in production)
-  const token = Buffer.from(`${username}:${Date.now()}`).toString('base64');
+  const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get(username);
+  if (!admin || !bcrypt.compareSync(password, admin.password)) {
+    return res.status(401).json({ success: false, message: 'Invalid credentials' });
+  }
+
+  // Generate a secure token and store it in the session store
+  const token = uuidv4();
+  const now = Date.now();
+  const expiresAt = now + ADMIN_SESSION_TTL;
+  db.prepare(`
+    INSERT INTO admin_sessions (token, username, role, createdAt, expiresAt)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(token, admin.username, admin.role, now, expiresAt);
+
   res.json({ success: true, token, role: admin.role, message: 'Login successful' });
 });
 
-// Middleware
+// POST /api/admin/logout — Invalidate admin session
+app.post('/api/admin/logout', (req, res) => {
+  const token = req.headers['x-admin-token'];
+  db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+  res.json({ success: true, message: 'Logged out successfully' });
+});
+
+// Middleware — verify admin token against session store
 function adminAuth(req, res, next) {
   const token = req.headers['x-admin-token'];
-  if (!token) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  next(); // In production, verify JWT here
+  if (!token) return res.status(401).json({ success: false, message: 'Unauthorized — no token provided' });
+
+  const session = db.prepare('SELECT * FROM admin_sessions WHERE token = ?').get(token);
+  if (!session) return res.status(401).json({ success: false, message: 'Invalid token — please login again' });
+
+  // Check expiry
+  if (Date.now() > session.expiresAt) {
+    // Remove expired session
+    db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+    return res.status(401).json({ success: false, message: 'Session expired — please login again' });
+  }
+
+  req.admin = { username: session.username, role: session.role };
+  next();
 }
 
 // ─────────────────────────────────────────────
@@ -576,7 +937,63 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 app.get('/', (req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
 app.get('/admin', (req, res) => res.sendFile('admin.html', { root: PUBLIC_DIR }));
 
+// Catch-all route to serve the 404 page
+app.use((req, res) => {
+  res.status(404).sendFile('404.html', { root: PUBLIC_DIR });
+});
+
+// ─────────────────────────────────────────────
+//  GLOBAL ERROR HANDLING MIDDLEWARE
+// ─────────────────────────────────────────────
+app.use((err, req, res, next) => {
+  logger.error(`[Unhandled Error] ${err.message}`, {
+    stack: err.stack,
+    url: req.originalUrl,
+    method: req.method,
+    ip: req.ip
+  });
+
+  const isProd = process.env.NODE_ENV === 'production';
+  res.status(err.status || 500).json({
+    success: false,
+    message: isProd ? 'Internal Server Error' : err.message,
+    ...(isProd ? {} : { stack: err.stack })
+  });
+});
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`\n🚀 QUASAR 2026 Server running at http://localhost:${PORT}\n`));
+const server = app.listen(PORT, () => logger.info(`QUASAR 2026 Server running at http://localhost:${PORT}`, { port: PORT }));
+
+// ─────────────────────────────────────────────
+//  GRACEFUL SHUTDOWN
+// ─────────────────────────────────────────────
+function handleShutdown(signal) {
+  logger.info(`Received ${signal}. Starting graceful shutdown...`);
+
+  // Stop accepting new connections
+  server.close(() => {
+    logger.info('HTTP server closed.');
+
+    // Close SQLite database connection
+    try {
+      db.close();
+      logger.info('SQLite database connection closed.');
+    } catch (err) {
+      logger.error('Error closing SQLite database during shutdown:', { error: err });
+    }
+
+    logger.info('Graceful shutdown complete. Exiting.');
+    process.exit(0);
+  });
+
+  // Force shutdown after 10 seconds safety window
+  setTimeout(() => {
+    logger.error('Could not close open connections in time. Forcefully exiting.');
+    process.exit(1);
+  }, 10000).unref();
+}
+
+process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGINT', () => handleShutdown('SIGINT'));
 
 module.exports = app;

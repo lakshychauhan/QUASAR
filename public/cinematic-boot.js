@@ -1,10 +1,21 @@
 /*
- * QUASAR 2026 — Boot Sequence Engine
+ * QUASAR 2026 — Boot Sequence Engine (Optimized with Session Storage Bypass and Skip option)
  * Renders a cinematic terminal boot overlay on page load,
  * then dissolves into the main site with a flash transition.
  */
 (function () {
   'use strict';
+
+  // Session storage check to skip for returning users in same session
+  if (sessionStorage.getItem('quasar_boot_shown') === 'true') {
+    window.QuasarBoot = {
+      onComplete: function (cb) {
+        try { cb(); } catch (_) {}
+      },
+      skip: function () {}
+    };
+    return;
+  }
 
   const LINES = [
     { t: '  ██████╗ ██╗   ██╗ █████╗ ███████╗ █████╗ ██████╗  ', cls: 'asc' },
@@ -33,7 +44,41 @@
   const LINE_GAP    = 30;  // ms between lines
 
   const callbacks = [];
-  window.QuasarBoot = { onComplete: function (cb) { callbacks.push(cb); } };
+  let completed = false;
+  let skipped = false;
+  let activeIntervalId = null;
+
+  window.QuasarBoot = {
+    onComplete: function (cb) {
+      if (completed) {
+        try { cb(); } catch (_) {}
+      } else {
+        callbacks.push(cb);
+      }
+    },
+    skip: function () {
+      if (completed || skipped) return;
+      skipped = true;
+      sessionStorage.setItem('quasar_boot_shown', 'true');
+      if (activeIntervalId) {
+        clearInterval(activeIntervalId);
+      }
+      document.removeEventListener('keydown', handleKeyDown);
+      overlay.classList.add('dissolve');
+      setTimeout(() => {
+        overlay.remove();
+        styleEl.remove();
+        document.body.style.overflow = '';
+        completed = true;
+        callbacks.forEach(cb => { try { cb(); } catch (_) {} });
+      }, 750);
+    }
+  };
+
+  function handleKeyDown(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    window.QuasarBoot.skip();
+  }
 
   // ── CSS ──────────────────────────────────────────────────
   const css = `
@@ -55,7 +100,7 @@
       line-height: 1.75;
       color: #3dc8ff;
       max-width: 700px; width: 92%;
-      padding: 2rem 2.2rem;
+      padding: 2rem 2.2rem 4rem 2.2rem;
       border: 1px solid rgba(61,200,255,.18);
       background: rgba(2,2,10,.85);
       box-shadow: 0 0 80px rgba(61,200,255,.1), inset 0 0 40px rgba(0,0,0,.7);
@@ -75,6 +120,18 @@
       animation: qbBlink .65s step-end infinite;
       box-shadow: 0 0 8px #3dc8ff;
     }
+    #qb-skip-btn {
+      position: absolute; bottom: 20px; right: 22px;
+      background: transparent; border: 1px solid rgba(61,200,255,.3);
+      color: #3dc8ff; font-family: 'Space Mono', monospace; font-size: 9px;
+      letter-spacing: 2px; padding: 6px 14px; cursor: pointer;
+      transition: all 0.3s ease; text-transform: uppercase;
+      z-index: 10000;
+    }
+    #qb-skip-btn:hover {
+      background: rgba(61,200,255,.1); border-color: #3dc8ff;
+      box-shadow: 0 0 15px rgba(61,200,255,0.4);
+    }
     @keyframes qbBlink { 50% { opacity: 0; } }
   `;
   const styleEl = document.createElement('style');
@@ -84,7 +141,14 @@
   // ── HTML ─────────────────────────────────────────────────
   const overlay = document.createElement('div');
   overlay.id = 'qb-overlay';
-  overlay.innerHTML = '<div id="qb-scan"></div><div id="qb-box"><div id="qb-lines"></div><span id="qb-cursor"></span></div>';
+  overlay.innerHTML = `
+    <div id="qb-scan"></div>
+    <div id="qb-box">
+      <div id="qb-lines"></div>
+      <span id="qb-cursor"></span>
+      <button id="qb-skip-btn" onclick="window.QuasarBoot.skip()">SKIP (PRESS ANY KEY) ➔</button>
+    </div>
+  `;
 
   // ── TYPEWRITER ───────────────────────────────────────────
   function typewriterLine(container, line) {
@@ -95,41 +159,54 @@
       if (!line.t) { resolve(); return; }
 
       let i = 0;
-      // Non-decorative lines typed char by char; ASCII art appears instantly
       if (line.cls === 'asc' || line.cls === 'dim' || line.cls === 'bar') {
         div.textContent = line.t;
         resolve();
       } else {
         const id = setInterval(() => {
+          if (skipped) {
+            clearInterval(id);
+            resolve();
+            return;
+          }
           div.textContent += line.t[i++];
           if (i >= line.t.length) { clearInterval(id); resolve(); }
         }, LINE_SPEED);
+        activeIntervalId = id;
       }
     });
   }
 
   async function run() {
+    sessionStorage.setItem('quasar_boot_shown', 'true');
     const linesEl = document.getElementById('qb-lines');
     for (const line of LINES) {
+      if (skipped) break;
       await typewriterLine(linesEl, line);
+      if (skipped) break;
       await new Promise(r => setTimeout(r, LINE_GAP));
     }
-    await new Promise(r => setTimeout(r, 500));
+    if (!skipped) {
+      await new Promise(r => setTimeout(r, 500));
+    }
 
-    // Flash dissolve
-    overlay.classList.add('dissolve');
-    await new Promise(r => setTimeout(r, 750));
-    overlay.remove();
-    styleEl.remove();
-    document.body.style.overflow = '';
-
-    callbacks.forEach(cb => { try { cb(); } catch (_) {} });
+    if (!skipped) {
+      document.removeEventListener('keydown', handleKeyDown);
+      overlay.classList.add('dissolve');
+      await new Promise(r => setTimeout(r, 750));
+      overlay.remove();
+      styleEl.remove();
+      document.body.style.overflow = '';
+      completed = true;
+      callbacks.forEach(cb => { try { cb(); } catch (_) {} });
+    }
   }
 
   // ── INIT ─────────────────────────────────────────────────
   function init() {
     document.body.style.overflow = 'hidden';
     document.body.appendChild(overlay);
+    document.addEventListener('keydown', handleKeyDown);
     setTimeout(run, 200);
   }
 

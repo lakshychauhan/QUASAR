@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 • ROUTE UNRESOLVED • QUASAR 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 2rem;
+  }
+  .error-container {
+    position: relative;
+    max-width: 600px;
+    width: 100%;
+    background: rgba(10, 10, 26, 0.65);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 140, 0, 0.25);
+    padding: 4rem 3rem;
+    text-align: center;
+    border-radius: 8px;
+    box-shadow: 0 0 50px rgba(255, 100, 0, 0.15), inset 0 0 30px rgba(255, 140, 0, 0.05);
+    overflow: hidden;
+  }
+  .error-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #ffb300, #ff6400);
+  }
+  .error-code {
+    font-family: var(--font-d);
+    font-size: clamp(6rem, 15vw, 9rem);
+    line-height: 1;
+    color: #ff3366;
+    text-shadow: 0 0 40px rgba(255, 51, 102, 0.5);
+    margin: 0;
+    letter-spacing: 5px;
+  }
+  .error-title {
+    font-family: var(--font-m);
+    font-size: 0.9rem;
+    letter-spacing: 4px;
+    color: #ffb300;
+    text-transform: uppercase;
+    margin-top: 1rem;
+    margin-bottom: 2rem;
+    text-shadow: 0 0 15px rgba(255, 180, 0, 0.4);
+  }
+  .error-msg {
+    font-family: var(--font-b);
+    font-size: 1.15rem;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.6;
+    margin-bottom: 3rem;
+  }
+  .terminal-frame {
+    font-family: var(--font-m);
+    font-size: 0.75rem;
+    color: rgba(61, 200, 255, 0.65);
+    text-align: left;
+    background: rgba(2, 2, 10, 0.6);
+    border: 1px solid rgba(61, 200, 255, 0.15);
+    padding: 1.2rem;
+    margin-bottom: 3rem;
+    line-height: 1.8;
+  }
+  .btn-primary {
+    text-decoration: none;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<!-- POST-PROCESSING LAYERS -->
+<canvas id="film-grain-canvas"></canvas>
+<div id="chroma-veil"></div>
+<div id="bloom-layer"></div>
+
+<div class="hero-scanline" style="z-index: 1;"></div>
+<div class="hero-grid-bg" style="opacity: 0.35;"></div>
+
+<div class="error-container">
+  <h1 class="error-code">404</h1>
+  <div class="error-title">// ROUTE_UNRESOLVED_ERR</div>
+  
+  <div class="terminal-frame">
+    &gt; REQUESTED_URL: <span id="req-url" style="color: #fff;">...</span><br>
+    &gt; STATUS: ORBITAL_SECTOR_NOT_FOUND<br>
+    &gt; ACTION: REDIRECTING_TO_ACTIVE_SECTOR...
+  </div>
+  
+  <p class="error-msg">
+    The coordinate you requested does not exist or has been decommissioned. Ensure the address is correct or return to the main base.
+  </p>
+  
+  <a href="/" class="btn-primary">&lt; HOME SECTOR &gt;</a>
+</div>
+
+<script>
+  // Show active path in terminal box
+  document.getElementById('req-url').textContent = window.location.pathname;
+
+  // Simple script-fallback for grain animation if lenis/GSAP is skipped
+  var c = document.getElementById('film-grain-canvas');
+  if (c) {
+    var ctx = c.getContext('2d');
+    var W = 256, H = 256;
+    c.width = W; c.height = H;
+    c.style.position = 'fixed';
+    c.style.inset = '0';
+    c.style.width = '100%';
+    c.style.height = '100%';
+    c.style.pointerEvents = 'none';
+    c.style.zIndex = '45';
+    c.style.opacity = '.045';
+    c.style.mixBlendMode = 'screen';
+    
+    function draw() {
+      var img = ctx.createImageData(W, H);
+      var data = img.data;
+      for (var i = 0; i < data.length; i += 4) {
+        var val = Math.floor(Math.random() * 255);
+        data[i] = val;
+        data[i+1] = val;
+        data[i+2] = val;
+        data[i+3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      setTimeout(function() { requestAnimationFrame(draw); }, 1000/12);
+    }
+    draw();
+  }
+</script>
+</body>
+</html>
