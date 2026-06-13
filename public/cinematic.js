@@ -62,6 +62,11 @@
   }
 
   function loadMotionLibraries() {
+    // If already pre-loaded via <script> tags, register plugin immediately
+    if (window.gsap && window.ScrollTrigger) {
+      window.gsap.registerPlugin(window.ScrollTrigger);
+    }
+
     return loadScriptOnce("gsap-core", "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js")
       .then(() => loadScriptOnce("gsap-scrolltrigger", "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"))
       .then(() => {
@@ -69,7 +74,7 @@
           window.gsap.registerPlugin(window.ScrollTrigger);
         }
       })
-      .then(() => loadScriptOnce("lenis", "https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js").catch(() => null))
+      .then(() => loadScriptOnce("lenis", "https://unpkg.com/lenis@1.1.14/dist/lenis.min.js").catch(() => null))
       .catch((error) => {
         console.warn("Cinematic libraries could not load; using native fallbacks.", error);
       });
@@ -361,7 +366,7 @@
   }
 
   function initSmoothScroll() {
-    if (!window.Lenis || isCoarsePointer) return;
+    if (!window.Lenis) return;
     state.lenis = new window.Lenis({
       duration: 1.45,
       smoothWheel: true,
@@ -381,6 +386,29 @@
       };
       requestAnimationFrame(raf);
     }
+
+    // Make anchor links work with Lenis smooth scroll
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener("click", (e) => {
+        const targetId = anchor.getAttribute("href");
+        if (!targetId || targetId === "#") return;
+        const target = document.querySelector(targetId);
+        if (target) {
+          e.preventDefault();
+          state.lenis.scrollTo(target, { offset: -80, duration: 1.6 });
+        }
+      });
+    });
+
+    // Also override scrollIntoView calls to use Lenis
+    const origScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function(opts) {
+      if (state.lenis && opts && opts.behavior === 'smooth') {
+        state.lenis.scrollTo(this, { offset: -80, duration: 1.6 });
+      } else {
+        origScrollIntoView.call(this, opts);
+      }
+    };
   }
 
   function initScrollProgress() {
@@ -416,7 +444,7 @@
       .to(overlay, { yPercent: 8, opacity: 0.92, ease: "none" }, 0)
       .to(grid, { yPercent: 24, xPercent: -3, opacity: 0.68, ease: "none" }, 0)
       .to(scan, { opacity: 0.5, ease: "none" }, 0)
-      .to(content, { y: 135, scale: 0.965, opacity: 0.06, filter: "blur(2.2px)", ease: "none" }, 0);
+      .to(content, { y: 135, opacity: 0, ease: "none" }, 0);
   }
 
   function initSceneTransitions() {
@@ -425,17 +453,16 @@
     document.querySelectorAll(SELECTORS.sections).forEach((section) => {
       section.classList.add("scene-depth");
       window.gsap.fromTo(section,
-        { opacity: 0.58, scale: 0.965, y: 58, filter: "brightness(.82)" },
+        { opacity: 0.6, y: 40, filter: "brightness(.85)" },
         {
           opacity: 1,
-          scale: 1,
           y: 0,
           filter: "brightness(1)",
           ease: "none",
           scrollTrigger: {
             trigger: section,
             start: "top 92%",
-            end: "top 46%",
+            end: "top 55%",
             scrub: 1.15,
           },
         }
@@ -546,27 +573,23 @@
     if (!window.gsap || !window.ScrollTrigger) return;
 
     animateGroup(".sports-grid", ".sport-card", {
-      y: 72,
-      scale: 0.84,
-      rotationZ: () => (Math.random() > 0.5 ? 4 : -4),
-      stagger: 0.12,
+      y: 50,
+      scale: 0.92,
+      stagger: 0.1,
     });
     animateGroup(".pricing-grid", ".price-card", {
-      y: 88,
-      scale: 0.9,
-      rotationZ: () => (Math.random() > 0.5 ? 3 : -3),
-      stagger: 0.16,
+      y: 60,
+      scale: 0.94,
+      stagger: 0.12,
     });
     animateGroup(".schedule-grid", ".schedule-day", {
-      x: -42,
-      y: 20,
-      rotationZ: -1.5,
+      y: 30,
       stagger: 0.1,
     });
     animateGroup(".contact-grid", ".contact-info-block, .contact-form-block", {
-      y: 52,
-      scale: 0.96,
-      stagger: 0.14,
+      y: 40,
+      scale: 0.97,
+      stagger: 0.12,
     });
   }
 
@@ -580,22 +603,20 @@
           x: vars.x || 0,
           y: vars.y || 0,
           scale: vars.scale || 1,
-          rotationZ: vars.rotationZ || 0,
-          filter: "blur(7px)",
+          filter: "blur(3px)",
         },
         {
           opacity: 1,
           x: 0,
           y: 0,
           scale: 1,
-          rotationZ: 0,
           filter: "blur(0px)",
           stagger: vars.stagger,
           ease: "none",
           scrollTrigger: {
             trigger: group,
-            start: "top 84%",
-            end: "top 34%",
+            start: "top 88%",
+            end: "top 40%",
             scrub: 1.1,
           },
         }

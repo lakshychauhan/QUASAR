@@ -281,7 +281,17 @@ app.post('/api/register', userAuth, (req, res) => {
 app.get('/api/registration/:refId', (req, res) => {
   const reg = db.registrations.find(r => r.refId === req.params.refId.toUpperCase());
   if (!reg) return res.status(404).json({ success: false, message: 'Registration not found' });
-  res.json({ success: true, registration: reg });
+  // Include payment status if exists
+  const payment = db.payments.find(p => p.refId === reg.refId);
+  const paymentInfo = payment ? {
+    paymentId: payment.paymentId,
+    utr: payment.utr,
+    amount: payment.amount,
+    paymentStatus: payment.status,
+    submittedAt: payment.submittedAt,
+    verifiedAt: payment.verifiedAt
+  } : null;
+  res.json({ success: true, registration: reg, payment: paymentInfo });
 });
 
 // GET /api/registrations  — admin: list all

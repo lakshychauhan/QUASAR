@@ -3,8 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QUASAR 2026 – BKBIET Pilani Sports Fest</title>
+<title>QUASAR 2026 • BKBIET Pilani Sports Fest</title>
+<meta name="description" content="QUASAR 2026 — The Annual Inter-College Sports Extravaganza at BKBIET Pilani, Rajasthan. 8 sports, 4 days of glory. October 4-7, 2026. Register now!">
+<meta name="keywords" content="QUASAR 2026, BKBIET Pilani, sports fest, inter-college, cricket, football, volleyball, basketball, kabaddi, badminton, athletics, table tennis">
+<meta name="author" content="BKBIET Pilani Sports Committee">
+<meta property="og:title" content="QUASAR 2026 • BKBIET Pilani Sports Fest">
+<meta property="og:description" content="The Annual Inter-College Sports Extravaganza. 8 Sports, 4 Days. October 4-7, 2026.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/hero-bg.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="QUASAR 2026 • BKBIET Pilani Sports Fest">
+<meta name="twitter:description" content="Annual Inter-College Sports Extravaganza at BKBIET Pilani. Register now!">
+<meta name="theme-color" content="#02020a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -171,7 +184,7 @@ section{position:relative;z-index:1; background: transparent !important;}
 .price-note{font-family:var(--font-m);font-size:.7rem;color:rgba(255,255,255,.4);margin-top:.5rem;display:block}
 .price-features{list-style:none;margin-top:2.5rem;text-align:left;display:flex;flex-direction:column;gap:.7rem}
 .price-features li{font-size:1rem;font-weight:500;color:rgba(255,255,255,.7);display:flex;align-items:center;gap:.8rem}
-.price-features li::before{content:'✓';color:#3dc8ff;font-size:.9rem;font-weight:700;text-shadow:0 0 8px rgba(61,200,255,.4)}
+.price-features li::before{content:'';color:#3dc8ff;font-size:.9rem;font-weight:700;text-shadow:0 0 8px rgba(61,200,255,.4)}
 
 /* REGISTRATION */
 #register{padding-bottom:6rem}
@@ -195,7 +208,7 @@ option{background:#0d0d1c;color:#fff}
 .sport-check-item:hover{border-color:var(--q-accent);background:rgba(0,229,255,.04)}
 .sport-check-item input[type=checkbox]{display:none}
 .check-box{width:14px;height:14px;border:1px solid rgba(0,229,255,.4);flex-shrink:0;position:relative;transition:all .2s}
-.check-box::after{content:'✔';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--q-black);opacity:0;transition:opacity .2s}
+.check-box::after{content:'';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--q-black);opacity:0;transition:opacity .2s}
 .sport-check-item.selected{border-color:var(--q-accent);background:rgba(0,229,255,.07)}
 .sport-check-item.selected .check-box{background:var(--q-accent);border-color:var(--q-accent)}
 .sport-check-item.selected .check-box::after{opacity:1}
@@ -289,23 +302,378 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 /* SCROLLBAR */
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--q-black)}::-webkit-scrollbar-thumb{background:var(--q-accent)}
 
-/* MOBILE */
-@media(max-width:768px){
-  nav{padding:1rem}
-  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;background:rgba(5,5,8,.98);flex-direction:column;padding:1rem 2rem;border-bottom:1px solid var(--q-border)}
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE — LARGE TABLET / SMALL LAPTOP (≤1024px)
+   Nav collapses to hamburger here because 7+ links overflow.
+   ═══════════════════════════════════════════════════════════ */
+@media(max-width:1024px){
+  /* NAV — collapse to hamburger */
+  nav{padding:1rem 1.5rem}
+  .nav-logo{font-size:1.8rem;letter-spacing:4px}
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;background:rgba(5,5,8,.98);backdrop-filter:blur(20px);flex-direction:column;padding:1.5rem 2rem;border-bottom:2px solid rgba(255,180,0,.2);gap:0;z-index:99}
   .nav-links.open{display:flex}
+  .nav-links li{border-bottom:1px solid rgba(61,155,255,.08)}
+  .nav-links a{display:block;padding:.8rem 0;font-size:1rem;letter-spacing:2px}
   .hamburger{display:flex}
-  .form-grid{grid-template-columns:1fr}
-  .contact-grid{grid-template-columns:1fr}
-  .reg-form{padding:1.5rem}
-  .result-grid{grid-template-columns:1fr}
-  .modal-box{padding:2rem 1.5rem}
+
+  /* HERO */
+  .hero-title{letter-spacing:6px}
+  .hero-cta-group{gap:1.2rem}
+  .btn-primary,.btn-outline{padding:.9rem 2.5rem;font-size:1.1rem;letter-spacing:3px}
+  .hero-terminal-frame{padding:5rem 1.5rem 0}
+  .htf-left,.htf-right{font-size:.6rem}
+  .hero-status-bar{font-size:.55rem;gap:1.2rem}
+
+  /* GRIDS */
+  .sports-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1.5rem;padding:0 1.5rem}
+  .pricing-grid{gap:1.5rem;padding:0 1.5rem}
+  .price-card{min-width:240px;padding:2.5rem 2rem}
+  .contact-grid{padding:0 1.5rem}
+  .payment-details-grid{padding:0 1.5rem}
+  .section-header{padding:4rem 1.5rem 2.5rem}
 }
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE — MOBILE (≤768px)
+   ═══════════════════════════════════════════════════════════ */
+@media(max-width:768px){
+  /* NAV */
+  nav{padding:.8rem 1rem}
+  .nav-logo{font-size:1.6rem;letter-spacing:3px}
+  .nav-user-name{display:none}
+  .nav-cta{font-size:.75rem;padding:.5rem 1.2rem;letter-spacing:1px}
+  .btn-logout{font-size:.55rem;padding:.3rem .6rem}
+
+  /* HERO */
+  #hero{min-height:90vh;padding:5rem 1.2rem 3rem}
+  .hero-title{font-size:clamp(3.5rem,14vw,8rem);letter-spacing:4px}
+  .hero-subtitle{font-size:1rem;letter-spacing:2px;margin-top:1rem}
+  .tag-line{font-size:.65rem;letter-spacing:4px;margin-bottom:1rem}
+  .hero-date-bar{gap:1rem;margin-top:2rem}
+  .date-block{padding:.7rem 1.2rem}
+  .date-num{font-size:2rem}
+  .date-label{font-size:.6rem;letter-spacing:2px}
+  .date-divider{font-size:1.8rem}
+  .hero-cta-group{flex-direction:column;align-items:center;gap:1rem;margin-top:2.5rem;width:100%}
+  .btn-primary,.btn-outline{width:100%;max-width:320px;padding:1rem 2rem;font-size:1.1rem;letter-spacing:3px;text-align:center;display:block;box-sizing:border-box}
+  .hero-place{font-size:.7rem;letter-spacing:3px;margin-top:1.5rem}
+  .hero-menu-brackets{gap:.8rem;margin-top:2rem}
+  .hmb-item{font-size:.6rem;letter-spacing:2px;padding:.35rem .7rem}
+  .hero-terminal-frame{display:none}
+  .hero-status-bar{top:4.5rem;gap:.8rem;font-size:.5rem;flex-wrap:wrap;padding:0 1rem;justify-content:center}
+
+  /* TICKER */
+  .ticker-item{font-size:.9rem;padding:0 2rem;letter-spacing:2px}
+
+  /* COUNTDOWN */
+  #countdown{padding:3rem 1rem}
+  .countdown-label{font-size:.65rem;letter-spacing:4px;margin-bottom:1.5rem}
+  .countdown-grid{gap:1rem}
+  .c-num{min-width:70px;padding:.5rem .8rem;font-size:clamp(2rem,6vw,3.5rem)}
+  .c-lbl{font-size:.6rem;letter-spacing:3px}
+
+  /* SECTIONS */
+  .section-header{padding:3rem 1rem 2rem}
+  .section-tag{font-size:.65rem;letter-spacing:4px;margin-bottom:1rem}
+  .section-title{letter-spacing:3px}
+
+  /* SPORTS */
+  .sports-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem;padding:0 1rem}
+  .sport-card{padding:1.5rem 1rem}
+  .sport-icon{font-size:2.5rem;margin-bottom:1rem}
+  .sport-name{font-size:1.2rem;letter-spacing:1px}
+  .sport-type{font-size:.6rem}
+  .sport-card:hover{transform:translateY(-5px) scale(1.02)}
+
+  /* SCHEDULE */
+  .schedule-grid{padding:0 1rem}
+  .day-header{padding:1rem 1.2rem}
+  .day-num{font-size:1.4rem}
+  .day-date{font-size:.65rem}
+  .day-events{padding:.8rem 1rem 1.2rem}
+  .event-item{gap:1rem;padding:.6rem .8rem}
+  .event-time{font-size:.6rem;min-width:45px}
+  .event-name{font-size:.9rem}
+
+  /* PRICING */
+  .pricing-grid{flex-direction:column;align-items:center;padding:0 1rem;gap:1.5rem}
+  .price-card{width:100%;max-width:400px;min-width:unset;padding:2.5rem 2rem}
+  .price-amount{font-size:3.5rem}
+  .price-card.featured::after{font-size:.55rem;right:-2rem;padding:.3rem 3rem}
+
+  /* REGISTRATION */
+  .reg-container{padding:0 1rem}
+  .reg-form{padding:1.5rem}
+  .form-grid{grid-template-columns:1fr}
+  .sports-checkboxes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .btn-submit{font-size:1.2rem;letter-spacing:3px}
+
+  /* LOOKUP */
+  .lookup-bar{flex-direction:column}
+  .lookup-bar .form-input{min-width:unset;width:100%}
+  .result-grid{grid-template-columns:1fr}
+
+  /* PAYMENT */
+  .payment-details-grid{grid-template-columns:1fr;padding:0 1rem}
+  .pay-form-container{padding:0 1rem}
+  .pay-form{padding:1.5rem}
+  .pay-form-grid{grid-template-columns:1fr}
+  .qr-image{width:180px;height:180px}
+
+  /* CONTACT */
+  .contact-grid{grid-template-columns:1fr;padding:0 1rem}
+  .contact-info-block{padding:2rem 1.5rem}
+
+  /* MODALS */
+  .modal-overlay{padding:.5rem}
+  .modal-box{padding:2rem 1.5rem;margin:0 .5rem;max-width:95vw}
+  .modal-title{font-size:1.8rem;letter-spacing:2px}
+  .modal-ref{font-size:1.4rem;padding:.6rem 1rem}
+  .modal-details{padding:.8rem 1rem;font-size:.65rem}
+  .auth-box{padding:2rem 1.5rem;max-width:95vw}
+  .auth-title{font-size:1.8rem}
+
+  /* FOOTER */
+  footer{padding:3rem 1rem}
+  .footer-logo{font-size:2.5rem;letter-spacing:5px}
+  .footer-links{gap:1.2rem 2rem}
+  .footer-links a{font-size:.8rem}
+
+  /* TOASTS — full width on mobile */
+  .toast-container{top:70px;right:10px;left:10px}
+  .toast{max-width:100%;font-size:.7rem;padding:.8rem 1rem}
+
+  /* PERFORMANCE — disable heavy visual effects on mobile */
+  #film-grain-canvas{display:none}
+  #chroma-veil{display:none}
+  #bloom-layer{display:none}
+  #webgl-canvas{display:none}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE — SMALL MOBILE (≤480px)
+   ═══════════════════════════════════════════════════════════ */
+@media(max-width:480px){
+  nav{padding:.6rem .8rem}
+  .nav-logo{font-size:1.3rem;letter-spacing:2px}
+  .nav-cta{font-size:.65rem;padding:.4rem .9rem;letter-spacing:1px}
+  .nav-user-avatar{width:28px;height:28px;font-size:.7rem}
+  .nav-links{padding:1rem 1.5rem}
+
+  #hero{min-height:85vh;padding:4rem .8rem 2.5rem}
+  .hero-title{font-size:clamp(2.8rem,12vw,5rem);letter-spacing:2px}
+  .hero-subtitle{font-size:.85rem;letter-spacing:1px}
+  .tag-line{font-size:.55rem;letter-spacing:3px}
+  .hero-date-bar{gap:.6rem;flex-wrap:wrap;justify-content:center}
+  .date-block{padding:.5rem .8rem}
+  .date-num{font-size:1.6rem}
+  .date-divider{font-size:1.2rem}
+  .date-label{font-size:.5rem}
+  .btn-primary,.btn-outline{padding:.8rem 1.5rem;font-size:.95rem;letter-spacing:2px;max-width:280px}
+  .hero-place{font-size:.6rem;letter-spacing:2px}
+  .hero-status-bar{display:none}
+  .hero-menu-brackets{display:none}
+
+  .section-header{padding:2.5rem .8rem 1.5rem}
+  .section-title{font-size:clamp(1.8rem,5vw,2.8rem);letter-spacing:2px}
+  .section-tag{font-size:.6rem;letter-spacing:3px}
+
+  .sports-grid{grid-template-columns:1fr 1fr;gap:.8rem;padding:0 .8rem}
+  .sport-card{padding:1.2rem .8rem}
+  .sport-icon{font-size:2rem;margin-bottom:.8rem}
+  .sport-name{font-size:1rem;letter-spacing:1px}
+  .sport-type{font-size:.5rem}
+  .sport-card:hover{transform:none}
+
+  .schedule-grid{padding:0 .8rem}
+  .day-header{padding:.8rem 1rem}
+  .day-num{font-size:1.2rem;letter-spacing:1px}
+  .day-date{font-size:.55rem}
+  .event-item{flex-direction:column;gap:.3rem;align-items:flex-start}
+  .event-time{min-width:unset}
+
+  #countdown{padding:2rem .8rem}
+  .countdown-label{font-size:.6rem;margin-bottom:1rem}
+  .countdown-grid{gap:.6rem}
+  .c-num{min-width:55px;padding:.4rem .5rem;font-size:clamp(1.8rem,5vw,2.5rem)}
+  .c-lbl{font-size:.55rem;letter-spacing:2px}
+
+  .pricing-grid{padding:0 .8rem}
+  .price-card{padding:2rem 1.5rem}
+  .price-amount{font-size:3rem}
+  .price-name{font-size:1.3rem;letter-spacing:2px}
+  .price-desc{font-size:.6rem}
+  .price-features li{font-size:.85rem;gap:.5rem}
+
+  .reg-container{padding:0 .8rem}
+  .reg-form{padding:1.2rem}
+  .form-label{font-size:.6rem;letter-spacing:2px}
+  .form-input,.form-select,.form-textarea{font-size:.9rem;padding:.7rem .8rem}
+  .sports-checkboxes{grid-template-columns:1fr 1fr;gap:.6rem}
+  .sport-check-item{padding:.5rem .7rem;gap:.4rem}
+  .check-label{font-size:.8rem}
+  .btn-submit{font-size:1rem;padding:1rem;letter-spacing:2px}
+  .fee-display{padding:1rem}
+  .fee-item{font-size:.65rem}
+  .fee-val{font-size:1rem}
+  .fee-total .fee-val{font-size:1.3rem}
+
+  .payment-details-grid{padding:0 .8rem;gap:1rem}
+  .pay-form-container{padding:0 .8rem}
+  .pay-form{padding:1.2rem}
+  .qr-image{width:150px;height:150px;padding:5px}
+  .qr-card{padding:1.5rem}
+  .bank-card{padding:1.5rem}
+  .bank-detail-row{flex-direction:column;gap:.3rem;align-items:flex-start;padding:.5rem 0}
+  .bank-detail-value{text-align:left}
+  .bank-detail-label{font-size:.55rem}
+  .screenshot-upload{padding:1.5rem}
+
+  .contact-grid{padding:0 .8rem;gap:1rem}
+  .contact-info-block{padding:1.5rem}
+  .contact-block-title{font-size:1.2rem;letter-spacing:2px}
+  .contact-form-mini{gap:.8rem}
+  .contact-send-btn{font-size:1rem;letter-spacing:2px}
+
+  .modal-box{padding:1.5rem 1rem;margin:0 .5rem}
+  .modal-title{font-size:1.5rem;letter-spacing:2px}
+  .modal-ref{font-size:1.1rem;padding:.5rem .8rem}
+  .modal-details{font-size:.6rem;line-height:1.7}
+  .auth-box{padding:1.5rem 1.2rem}
+  .auth-title{font-size:1.4rem;letter-spacing:2px}
+  .auth-subtitle{font-size:.6rem}
+  .auth-tab{font-size:.9rem;letter-spacing:2px}
+  .btn-auth-submit{font-size:1rem;letter-spacing:2px;padding:.9rem}
+  .btn-google{font-size:.85rem;padding:.7rem}
+
+  footer{padding:2rem .8rem}
+  .footer-logo{font-size:2rem;letter-spacing:4px}
+  .footer-tagline{font-size:.55rem;letter-spacing:2px}
+  .footer-links{gap:.8rem 1.5rem}
+  .footer-links a{font-size:.7rem;letter-spacing:1px}
+  .footer-copy{font-size:.55rem;letter-spacing:1px}
+  .footer-admin{font-size:.55rem}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE — TINY MOBILE (≤360px)
+   ═══════════════════════════════════════════════════════════ */
+@media(max-width:360px){
+  nav{padding:.5rem .6rem}
+  .nav-logo{font-size:1.1rem;letter-spacing:1px}
+  .nav-cta{font-size:.6rem;padding:.35rem .7rem}
+
+  #hero{padding:3.5rem .5rem 2rem}
+  .hero-title{font-size:clamp(2.2rem,10vw,3.5rem);letter-spacing:1px}
+  .hero-subtitle{font-size:.75rem}
+  .hero-date-bar{flex-direction:column;gap:.5rem;align-items:center}
+  .date-block{width:100%;max-width:200px;text-align:center}
+  .date-divider{display:none}
+  .btn-primary,.btn-outline{max-width:100%;font-size:.85rem;padding:.7rem 1.2rem}
+
+  .sports-grid{grid-template-columns:1fr;padding:0 .5rem}
+  .countdown-grid{gap:.5rem}
+  .c-num{min-width:50px;font-size:clamp(1.5rem,4vw,2rem)}
+  .price-card{padding:1.5rem 1rem}
+  .price-amount{font-size:2.5rem}
+  .price-features li{font-size:.8rem}
+
+  .reg-form{padding:1rem}
+  .sports-checkboxes{grid-template-columns:1fr}
+  .form-input,.form-select,.form-textarea{font-size:.85rem;padding:.6rem .7rem}
+
+  .auth-box{padding:1.2rem 1rem}
+  .auth-title{font-size:1.2rem}
+  .auth-tab{font-size:.8rem;padding:.6rem 0}
+}
+
+/* PPP AUTH MODAL PPP */
+.auth-overlay{display:none;position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.92);align-items:center;justify-content:center;backdrop-filter:blur(15px);padding:1rem}
+.auth-overlay.active{display:flex}
+.auth-box{background:linear-gradient(135deg,rgba(10,10,26,.95),rgba(26,0,51,.9));border:1px solid rgba(61,200,255,.25);padding:2.5rem 3rem;max-width:480px;width:100%;position:relative;animation:modalIn .5s cubic-bezier(.22,1,.36,1);border-radius:8px;box-shadow:0 0 60px rgba(61,200,255,.15),0 30px 80px rgba(0,0,0,.7),inset 0 0 40px rgba(61,200,255,.05)}
+.auth-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ffb300,#3dc8ff,#ff6400);border-radius:8px 8px 0 0}
+.auth-close{position:absolute;top:1rem;right:1.2rem;font-size:1.5rem;color:rgba(255,255,255,.4);cursor:pointer;transition:all .3s;background:none;border:none;font-family:var(--font-m)}
+.auth-close:hover{color:#ff3366;transform:scale(1.2)}
+.auth-title{font-family:var(--font-d);font-size:2.2rem;letter-spacing:4px;color:#fff;text-align:center;margin-bottom:.3rem;text-shadow:0 0 20px rgba(255,180,0,.3)}
+.auth-subtitle{font-family:var(--font-m);font-size:.7rem;letter-spacing:2px;color:rgba(255,255,255,.4);text-align:center;text-transform:uppercase;margin-bottom:2rem}
+.auth-tabs{display:flex;border-bottom:2px solid rgba(61,200,255,.15);margin-bottom:2rem;position:relative}
+.auth-tab{flex:1;text-align:center;padding:.8rem 0;font-family:var(--font-d);font-size:1.1rem;letter-spacing:3px;color:rgba(255,255,255,.4);cursor:pointer;transition:all .3s;background:none;border:none;text-transform:uppercase}
+.auth-tab.active{color:#3dc8ff;text-shadow:0 0 15px rgba(61,200,255,.4)}
+.auth-tab-indicator{position:absolute;bottom:-2px;height:2px;width:50%;background:linear-gradient(90deg,#3dc8ff,#ffb300);transition:left .4s cubic-bezier(.22,1,.36,1);border-radius:2px}
+.auth-form{display:none;flex-direction:column;gap:1.2rem;animation:fadeUp .4s ease}
+.auth-form.active{display:flex}
+.auth-divider{display:flex;align-items:center;gap:1rem;margin:.5rem 0}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:rgba(61,200,255,.15)}
+.auth-divider span{font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;color:rgba(255,255,255,.3);text-transform:uppercase}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:.8rem;width:100%;padding:.9rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:#fff;font-family:var(--font-b);font-size:1rem;font-weight:600;cursor:pointer;transition:all .3s;border-radius:4px;letter-spacing:1px}
+.btn-google:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,.3)}
+.btn-google svg{width:20px;height:20px}
+.btn-auth-submit{width:100%;font-family:var(--font-d);font-size:1.3rem;letter-spacing:4px;padding:1rem;background:linear-gradient(135deg,#3dc8ff,#00a8ff);color:#000;border:none;cursor:pointer;margin-top:.5rem;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));box-shadow:0 0 25px rgba(61,200,255,.4);font-weight:700;text-transform:uppercase;transition:all .4s cubic-bezier(.22,1,.36,1)}
+.btn-auth-submit:hover{background:linear-gradient(135deg,#fff,#c0e8ff);box-shadow:0 0 50px rgba(61,200,255,.6);transform:translateY(-2px)}
+.auth-footer{text-align:center;margin-top:1rem;font-family:var(--font-m);font-size:.7rem;color:rgba(255,255,255,.3);letter-spacing:1px}
+.auth-footer a{color:#3dc8ff;text-decoration:none;cursor:pointer}
+.auth-footer a:hover{text-decoration:underline}
+
+/* Nav user badge */
+.nav-user-badge{display:flex;align-items:center;gap:.8rem}
+.nav-user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3dc8ff,#ffb300);display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:.9rem;color:#000;font-weight:700;box-shadow:0 0 15px rgba(61,200,255,.3)}
+.nav-user-name{font-family:var(--font-m);font-size:.7rem;letter-spacing:1px;color:rgba(255,255,255,.6)}
+.btn-logout{background:transparent;border:1px solid rgba(255,51,102,.3);color:#ff3366;font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;padding:.4rem .8rem;cursor:pointer;transition:all .3s;text-transform:uppercase}
+.btn-logout:hover{background:rgba(255,51,102,.1);border-color:#ff3366;box-shadow:0 0 15px rgba(255,51,102,.2)}
+
+/* Registration auth guard */
+.reg-auth-guard{position:absolute;inset:0;background:rgba(2,2,10,.92);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;border-radius:8px;gap:1.5rem;text-align:center;padding:2rem}
+.reg-auth-guard.hidden{display:none}
+.reg-auth-guard-icon{font-size:3.5rem;filter:drop-shadow(0 0 15px rgba(61,200,255,.4))}
+.reg-auth-guard-title{font-family:var(--font-d);font-size:1.8rem;letter-spacing:3px;color:#3dc8ff}
+.reg-auth-guard-text{font-family:var(--font-m);font-size:.75rem;color:rgba(255,255,255,.5);letter-spacing:1px;line-height:1.8}
+.btn-auth-guard{font-family:var(--font-d);font-size:1.1rem;letter-spacing:3px;padding:.8rem 2.5rem;background:linear-gradient(135deg,#3dc8ff,#00a8ff);color:#000;border:none;cursor:pointer;font-weight:700;transition:all .4s;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.btn-auth-guard:hover{background:linear-gradient(135deg,#fff,#c0e8ff);box-shadow:0 0 40px rgba(61,200,255,.5);transform:translateY(-2px)}
+
+/* PPP PAYMENT PORTAL PPP */
+#payment{padding-bottom:6rem;display:none}
+#payment.visible{display:block}
+.nav-pay-link{display:none}
+.nav-pay-link.visible{display:inline}
+.payment-details-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;max-width:1000px;margin:0 auto;padding:0 2rem;margin-bottom:3rem}
+.qr-card{background:rgba(10,10,26,.5);backdrop-filter:blur(12px);border:1px solid rgba(61,155,255,.15);padding:2.5rem;text-align:center;border-radius:8px;position:relative;overflow:hidden}
+.qr-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ffb300,#ff6400)}
+.qr-card-title{font-family:var(--font-d);font-size:1.4rem;letter-spacing:3px;color:#ffb300;display:block;margin-bottom:1.5rem}
+.qr-image{width:220px;height:220px;margin:0 auto;border:3px solid rgba(255,180,0,.3);border-radius:8px;overflow:hidden;box-shadow:0 0 30px rgba(255,180,0,.15);background:#fff;padding:8px}
+.qr-image img{width:100%;height:100%;object-fit:contain}
+.qr-note{font-family:var(--font-m);font-size:.65rem;color:rgba(255,255,255,.4);margin-top:1rem;letter-spacing:1px;line-height:1.8}
+.bank-card{background:rgba(10,10,26,.5);backdrop-filter:blur(12px);border:1px solid rgba(61,155,255,.15);padding:2.5rem;border-radius:8px;position:relative;overflow:hidden}
+.bank-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3dc8ff,#00d4ff)}
+.bank-card-title{font-family:var(--font-d);font-size:1.4rem;letter-spacing:3px;color:#3dc8ff;display:block;margin-bottom:1.5rem}
+.bank-detail-row{display:flex;justify-content:space-between;align-items:center;padding:.7rem 0;border-bottom:1px solid rgba(61,155,255,.1)}
+.bank-detail-row:last-child{border-bottom:none}
+.bank-detail-label{font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;color:rgba(255,255,255,.4);text-transform:uppercase}
+.bank-detail-value{font-family:var(--font-b);font-size:1rem;font-weight:600;color:#e0e0f0;text-align:right}
+.bank-detail-value.highlight{color:#ffb300;font-family:var(--font-d);font-size:1.2rem;letter-spacing:2px}
+.pay-form-container{max-width:800px;margin:0 auto;padding:0 2rem}
+.pay-form{background:rgba(10,10,26,.5);backdrop-filter:blur(12px);border:1px solid rgba(61,155,255,.15);padding:3rem;border-radius:8px;position:relative;overflow:hidden}
+.pay-form::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#ffb300,#3dc8ff,transparent)}
+.pay-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.screenshot-upload{border:2px dashed rgba(255,180,0,.3);padding:2rem;text-align:center;cursor:pointer;transition:all .3s;border-radius:4px;background:rgba(255,180,0,.03)}
+.screenshot-upload:hover{border-color:#ffb300;background:rgba(255,180,0,.08)}
+.screenshot-upload.has-file{border-color:var(--q-green);background:rgba(0,255,136,.05)}
+.screenshot-upload-icon{font-size:2.5rem;display:block;margin-bottom:.8rem}
+.screenshot-upload-text{font-family:var(--font-m);font-size:.7rem;letter-spacing:2px;color:rgba(255,255,255,.5);text-transform:uppercase}
+.screenshot-upload-text.mandatory{color:#ff3366}
+.screenshot-preview{max-width:200px;max-height:150px;margin:.8rem auto 0;border:1px solid rgba(61,200,255,.2);border-radius:4px;display:none}
+.payment-status-box{margin-top:2rem;padding:1.5rem;border:1px solid rgba(0,255,136,.2);background:rgba(0,255,136,.05);border-radius:4px;text-align:center;display:none}
+.payment-status-box.visible{display:block}
+.payment-status-box .status-icon{font-size:2rem;display:block;margin-bottom:.5rem}
+.payment-status-box .status-text{font-family:var(--font-d);font-size:1.2rem;letter-spacing:3px}
+.payment-status-box.pending{border-color:rgba(255,180,0,.3);background:rgba(255,180,0,.05)}
+.payment-status-box.pending .status-text{color:#ffb300}
+.payment-status-box.verified{border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.05)}
+.payment-status-box.verified .status-text{color:#00ff88}
 </style>
 
 <!-- CINEMATIC POST-PROCESSING & TERMINAL-HUB STYLES -->
 <style>
-/* ── FILM GRAIN CANVAS ── */
+/*    FILM GRAIN CANVAS    */
 #film-grain-canvas{
   position:fixed;inset:0;width:100%;height:100%;
   pointer-events:none;z-index:45;
@@ -313,7 +681,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
   image-rendering:pixelated;
 }
 
-/* ── CHROMATIC ABERRATION (page edges) ── */
+/*    CHROMATIC ABERRATION (page edges)    */
 #chroma-veil{
   position:fixed;inset:0;pointer-events:none;z-index:44;
   background:
@@ -323,7 +691,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
     radial-gradient(ellipse at 50% 100%, rgba(0,255,120,.03) 0%, transparent 35%);
 }
 
-/* ── HERO TERMINAL BRACKET DECORATORS ── */
+/*    HERO TERMINAL BRACKET DECORATORS    */
 .hero-terminal-frame{
   position:absolute;inset:0;pointer-events:none;z-index:3;
   display:flex;align-items:flex-start;justify-content:space-between;
@@ -362,7 +730,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
   box-shadow:0 0 18px rgba(255,140,0,.3);
 }
 
-/* ── TERMINAL STATUS BAR (top of hero, below nav) ── */
+/*    TERMINAL STATUS BAR (top of hero, below nav)    */
 .hero-status-bar{
   position:absolute;top:5rem;left:0;right:0;
   z-index:5;display:flex;align-items:center;
@@ -377,7 +745,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 .hsb-dot.green{background:#00ff88;box-shadow:0 0 8px #00ff88;animation:hsbPulse 2s 1.2s ease-in-out infinite;}
 @keyframes hsbPulse{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.3)}}
 
-/* ── BLOOM GLOW LAYER ── */
+/*    BLOOM GLOW LAYER    */
 #bloom-layer{
   position:fixed;inset:0;pointer-events:none;z-index:7;
   background:radial-gradient(ellipse at 50% 50%, rgba(61,200,255,.018) 0%, transparent 65%);
@@ -406,11 +774,14 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
     <li><a href="#schedule" onclick="closeMenu()">Schedule</a></li>
     <li><a href="#pricing" onclick="closeMenu()">Pricing</a></li>
     <li><a href="#register" onclick="closeMenu()">Register</a></li>
+    <li><a href="#payment" onclick="closeMenu()" class="nav-pay-link" id="nav-pay-link">Payment</a></li>
     <li><a href="#lookup" onclick="closeMenu()">My Registration</a></li>
     <li><a href="#contact" onclick="closeMenu()">Contact</a></li>
   </ul>
   <div style="display:flex;gap:1rem;align-items:center">
-    <button class="nav-cta" onclick="document.getElementById('register').scrollIntoView({behavior:'smooth'});closeMenu()">Register Now</button>
+    <div id="nav-auth-area">
+      <button class="nav-cta" id="nav-cta-btn" onclick="handleRegisterClick()">Login / Register</button>
+    </div>
     <div class="hamburger" onclick="toggleMenu()" aria-label="Menu">
       <span></span><span></span><span></span>
     </div>
@@ -442,7 +813,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
       &gt; uptime: 100%
     </div>
     <div class="htf-right">
-      [ SPORTS: 12 ]<br>
+      [ SPORTS: 8 ]<br>
       reg: OPEN &lt;<br>
       accom: ₹500 &lt;<br>
       entry: ₹800 &lt;
@@ -478,8 +849,8 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 <!-- TICKER -->
 <div class="ticker-wrap">
   <div class="ticker-track">
-    <span class="ticker-item">★ QUASAR 2026</span><span class="ticker-item">4-7 OCTOBER</span><span class="ticker-item">BKBIET PILANI</span><span class="ticker-item">12+ SPORTS</span><span class="ticker-item">REGISTRATION OPEN</span><span class="ticker-item">₹800 PER SPORT</span><span class="ticker-item">ACCOMMODATION ₹500</span>
-    <span class="ticker-item">★ QUASAR 2026</span><span class="ticker-item">4-7 OCTOBER</span><span class="ticker-item">BKBIET PILANI</span><span class="ticker-item">12+ SPORTS</span><span class="ticker-item">REGISTRATION OPEN</span><span class="ticker-item">₹800 PER SPORT</span><span class="ticker-item">ACCOMMODATION ₹500</span>
+    <span class="ticker-item"> QUASAR 2026</span><span class="ticker-item">4-7 OCTOBER</span><span class="ticker-item">BKBIET PILANI</span><span class="ticker-item">8 SPORTS</span><span class="ticker-item">REGISTRATION OPEN</span><span class="ticker-item">₹800 PER SPORT</span><span class="ticker-item">ACCOMMODATION ₹500</span>
+    <span class="ticker-item"> QUASAR 2026</span><span class="ticker-item">4-7 OCTOBER</span><span class="ticker-item">BKBIET PILANI</span><span class="ticker-item">8 SPORTS</span><span class="ticker-item">REGISTRATION OPEN</span><span class="ticker-item">₹800 PER SPORT</span><span class="ticker-item">ACCOMMODATION ₹500</span>
   </div>
 </div>
 
@@ -501,18 +872,14 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
     <h2 class="section-title">SPORTS <span class="accent">EVENTS</span></h2>
   </div>
   <div class="sports-grid">
-    <div class="sport-card reveal"><span class="sport-icon">⚽</span><span class="sport-name">Football</span><span class="sport-type">Team • 11 vs 11</span></div>
     <div class="sport-card reveal"><span class="sport-icon">🏏</span><span class="sport-name">Cricket</span><span class="sport-type">Team • T20</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">🏀</span><span class="sport-name">Basketball</span><span class="sport-type">Team • 5 vs 5</span></div>
+    <div class="sport-card reveal"><span class="sport-icon">⚽</span><span class="sport-name">Football</span><span class="sport-type">Team • 11 vs 11</span></div>
     <div class="sport-card reveal"><span class="sport-icon">🏐</span><span class="sport-name">Volleyball</span><span class="sport-type">Team • 6 vs 6</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">🎾</span><span class="sport-name">Tennis</span><span class="sport-type">Individual / Doubles</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">🏓</span><span class="sport-name">Table Tennis</span><span class="sport-type">Individual / Doubles</span></div>
+    <div class="sport-card reveal"><span class="sport-icon">🏀</span><span class="sport-name">Basketball</span><span class="sport-type">Team • 5 vs 5</span></div>
+    <div class="sport-card reveal"><span class="sport-icon">🤼</span><span class="sport-name">Kabaddi</span><span class="sport-type">Team • 7 vs 7</span></div>
     <div class="sport-card reveal"><span class="sport-icon">🏸</span><span class="sport-name">Badminton</span><span class="sport-type">Individual / Doubles</span></div>
     <div class="sport-card reveal"><span class="sport-icon">🏃</span><span class="sport-name">Athletics</span><span class="sport-type">Track & Field</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">🥊</span><span class="sport-name">Boxing</span><span class="sport-type">Individual • Weight Cats</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">🤼</span><span class="sport-name">Kabaddi</span><span class="sport-type">Team • 7 vs 7</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">🏊</span><span class="sport-name">Swimming</span><span class="sport-type">Individual • Multiple</span></div>
-    <div class="sport-card reveal"><span class="sport-icon">♟️</span><span class="sport-name">Chess</span><span class="sport-type">Individual • Swiss</span></div>
+    <div class="sport-card reveal"><span class="sport-icon">🏓</span><span class="sport-name">Table Tennis</span><span class="sport-type">Individual / Doubles</span></div>
   </div>
 </section>
 
@@ -540,7 +907,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 </section>
 
 <style>
-/* ── GALLERY SECTION ── */
+/*    GALLERY SECTION    */
 #gallery-stage {
   position: relative;
   width: 100%;
@@ -644,11 +1011,11 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 <script>
 (function(){
   var CARDS = [
-    { img:'/gallery1.jpg', title:'Football • Cricket • Basketball', sub:'Team Sports Highlights' },
-    { img:'/gallery2.jpg', title:'Badminton • Table Tennis • Tennis', sub:'Racquet Sports Action' },
-    { img:'/gallery3.jpg', title:'Athletics • Swimming', sub:'Track & Pool Finals' },
-    { img:'/gallery4.jpg', title:'Kabaddi • Volleyball', sub:'Contact Sport Intensity' },
-    { img:'/gallery5.jpg', title:'Chess • Boxing', sub:'Mind & Combat Sports' },
+    { img:'/gallery1.jpg', title:'Cricket • Football • Basketball', sub:'Team Sports Highlights' },
+    { img:'/gallery2.jpg', title:'Badminton • Table Tennis', sub:'Racquet Sports Action' },
+    { img:'/gallery3.jpg', title:'Athletics • Kabaddi', sub:'Track & Arena Battles' },
+    { img:'/gallery4.jpg', title:'Volleyball • Basketball', sub:'Court Sport Intensity' },
+    { img:'/gallery5.jpg', title:'Football • Cricket', sub:'Championship Moments' },
     { img:'/gallery1.jpg', title:'Opening Ceremony', sub:'QUASAR 2026 Inauguration' },
     { img:'/gallery3.jpg', title:'Prize Distribution', sub:'Champions of BKBIET' },
     { img:'/gallery4.jpg', title:'Closing Ceremony', sub:'Memories of Glory' },
@@ -729,9 +1096,9 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
           <div class="event-item"><span class="event-time">09:00</span><div><div class="event-name">Badminton - Qualifiers</div><div class="event-venue">Indoor Hall</div></div></div>
           <div class="event-item"><span class="event-time">10:00</span><div><div class="event-name">Table Tennis - Group Stage</div><div class="event-venue">Indoor Hall</div></div></div>
           <div class="event-item"><span class="event-time">11:00</span><div><div class="event-name">Volleyball - League Matches</div><div class="event-venue">Volleyball Court</div></div></div>
-          <div class="event-item"><span class="event-time">14:00</span><div><div class="event-name">Tennis - Singles Round 1</div><div class="event-venue">Tennis Courts</div></div></div>
-          <div class="event-item"><span class="event-time">15:00</span><div><div class="event-name">Kabaddi - Group Stage</div><div class="event-venue">Kabaddi Ground</div></div></div>
-          <div class="event-item"><span class="event-time">16:30</span><div><div class="event-name">Swimming - Qualifiers</div><div class="event-venue">Swimming Pool</div></div></div>
+          <div class="event-item"><span class="event-time">14:00</span><div><div class="event-name">Kabaddi - Group Stage</div><div class="event-venue">Kabaddi Ground</div></div></div>
+          <div class="event-item"><span class="event-time">15:30</span><div><div class="event-name">Cricket - Group Stage (Cont.)</div><div class="event-venue">Cricket Ground</div></div></div>
+          <div class="event-item"><span class="event-time">17:00</span><div><div class="event-name">Football - Qualifiers (Cont.)</div><div class="event-venue">Football Ground</div></div></div>
         </div>
       </div>
     </div>
@@ -745,8 +1112,8 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
           <div class="event-item"><span class="event-time">09:00</span><div><div class="event-name">Football - Semi Finals</div><div class="event-venue">Football Ground</div></div></div>
           <div class="event-item"><span class="event-time">10:00</span><div><div class="event-name">Cricket - Semi Finals</div><div class="event-venue">Cricket Ground</div></div></div>
           <div class="event-item"><span class="event-time">12:00</span><div><div class="event-name">Basketball - Quarter Finals</div><div class="event-venue">Basketball Court</div></div></div>
-          <div class="event-item"><span class="event-time">14:00</span><div><div class="event-name">Chess - Final Rounds</div><div class="event-venue">Conference Hall</div></div></div>
-          <div class="event-item"><span class="event-time">15:30</span><div><div class="event-name">Boxing - Semi Finals</div><div class="event-venue">Boxing Ring</div></div></div>
+          <div class="event-item"><span class="event-time">14:00</span><div><div class="event-name">Volleyball - Semi Finals</div><div class="event-venue">Volleyball Court</div></div></div>
+          <div class="event-item"><span class="event-time">15:30</span><div><div class="event-name">Kabaddi - Semi Finals</div><div class="event-venue">Kabaddi Ground</div></div></div>
           <div class="event-item"><span class="event-time">18:00</span><div><div class="event-name">Athletics - Finals</div><div class="event-venue">Running Track</div></div></div>
         </div>
       </div>
@@ -801,7 +1168,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
       <br><button class="btn-primary" style="width:100%;margin-top:1rem;font-size:1rem" onclick="document.getElementById('register').scrollIntoView({behavior:'smooth'})">Book Now ➔</button>
     </div>
     <div class="price-card reveal">
-      <span class="price-icon">🍽️</span>
+      <span class="price-icon"><}</span>
       <span class="price-name">Mess Charges</span>
       <span class="price-desc">Separately Applicable</span>
       <div class="price-amount" style="font-size:2rem;color:rgba(255,107,0,.9)">Excl.</div>
@@ -822,7 +1189,14 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
     <h2 class="section-title">PLAYER <span class="accent">REGISTRATION</span></h2>
   </div>
   <div class="reg-container">
-    <div class="reg-form reveal">
+    <div class="reg-form reveal" style="position:relative">
+      <!-- Auth Guard Overlay -->
+      <div class="reg-auth-guard" id="reg-auth-guard">
+        <span class="reg-auth-guard-icon">=</span>
+        <span class="reg-auth-guard-title">LOGIN REQUIRED</span>
+        <p class="reg-auth-guard-text">You need to create an account or login<br>before you can register for sports events.</p>
+        <button class="btn-auth-guard" onclick="openAuthModal()">LOGIN / SIGN UP</button>
+      </div>
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">Full Name *</label>
@@ -833,8 +1207,38 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
           <input class="form-input" type="text" id="reg-id" placeholder="Your college ID number">
         </div>
         <div class="form-group">
-          <label class="form-label">College Name *</label>
-          <input class="form-input" type="text" id="reg-college" placeholder="Your institution name">
+          <label class="form-label">College / Institution Name *</label>
+          <input class="form-input" type="text" id="reg-college" list="college-list" placeholder="Search or type your college name" autocomplete="off" onchange="handleCollegeChange(this)" oninput="handleCollegeChange(this)">
+          <datalist id="college-list">
+            <option value="IIT Bombay"><option value="IIT Delhi"><option value="IIT Madras"><option value="IIT Kanpur"><option value="IIT Kharagpur">
+            <option value="IIT Roorkee"><option value="IIT Guwahati"><option value="IIT Hyderabad"><option value="IIT Jodhpur"><option value="IIT Indore">
+            <option value="IIT BHU Varanasi"><option value="IIT Patna"><option value="IIT Gandhinagar"><option value="IIT Mandi"><option value="IIT Ropar">
+            <option value="IIT Tirupati"><option value="IIT Palakkad"><option value="IIT Dharwad"><option value="IIT Bhilai"><option value="IIT Jammu">
+            <option value="NIT Trichy"><option value="NIT Warangal"><option value="NIT Surathkal"><option value="NIT Rourkela"><option value="NIT Calicut">
+            <option value="NIT Jaipur"><option value="NIT Nagpur"><option value="NIT Allahabad"><option value="NIT Kurukshetra"><option value="NIT Durgapur">
+            <option value="NIT Hamirpur"><option value="NIT Silchar"><option value="NIT Srinagar"><option value="NIT Bhopal"><option value="NIT Jalandhar">
+            <option value="NIT Patna"><option value="NIT Raipur"><option value="NIT Agartala"><option value="NIT Meghalaya"><option value="NIT Goa">
+            <option value="BITS Pilani"><option value="BITS Goa"><option value="BITS Hyderabad"><option value="BITS Dubai">
+            <option value="BKBIET Pilani"><option value="VIT Vellore"><option value="VIT Chennai"><option value="VIT Bhopal"><option value="VIT AP">
+            <option value="SRM Chennai"><option value="SRM AP"><option value="SRM Haryana"><option value="Manipal Institute of Technology">
+            <option value="Amity University"><option value="LPU Jalandhar"><option value="Thapar University">
+            <option value="Delhi University"><option value="JNU Delhi"><option value="BHU Varanasi"><option value="Anna University">
+            <option value="Jadavpur University"><option value="Osmania University"><option value="Mumbai University">
+            <option value="Pune University"><option value="Gujarat University"><option value="Rajasthan University">
+            <option value="Calcutta University"><option value="Madras University"><option value="Aligarh Muslim University">
+            <option value="Jamia Millia Islamia"><option value="Chandigarh University"><option value="Sharda University">
+            <option value="Amrita University"><option value="Christ University"><option value="Symbiosis University">
+            <option value="LNMIIT Jaipur"><option value="JECRC Jaipur"><option value="Poornima University">
+            <option value="Manipal University Jaipur"><option value="UPES Dehradun"><option value="Bennett University">
+            <option value="Ashoka University"><option value="Flame University"><option value="IISER Pune">
+            <option value="IISER Bhopal"><option value="IISER Kolkata"><option value="IISER Mohali"><option value="IISER Tirupati">
+            <option value="DTU Delhi"><option value="NSUT Delhi"><option value="IIIT Hyderabad"><option value="IIIT Delhi">
+            <option value="IIIT Allahabad"><option value="IIIT Bangalore"><option value="IIIT Lucknow">
+            <option value="PSG College of Technology"><option value="College of Engineering Pune"><option value="VJTI Mumbai">
+            <option value="ICT Mumbai"><option value="SGSITS Indore"><option value="MNIT Jaipur">
+            <option value="Other (Academy / Club)">
+          </datalist>
+          <input class="form-input" type="text" id="reg-college-other" placeholder="Enter your academy / club name" style="display:none;margin-top:.5rem">
         </div>
         <div class="form-group">
           <label class="form-label">Year of Study *</label>
@@ -859,18 +1263,14 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
         <div class="form-group full">
           <label class="form-label">Select Sports • Multiple Allowed (₹800 each) *</label>
           <div class="sports-checkboxes" id="sports-checkboxes">
-            <label class="sport-check-item"><input type="checkbox" value="Football" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">⚽ Football</span></label>
             <label class="sport-check-item"><input type="checkbox" value="Cricket" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏏 Cricket</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Basketball" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏀 Basketball</span></label>
+            <label class="sport-check-item"><input type="checkbox" value="Football" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">⚽ Football</span></label>
             <label class="sport-check-item"><input type="checkbox" value="Volleyball" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏐 Volleyball</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Tennis" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🎾 Tennis</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Table Tennis" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏓 Table Tennis</span></label>
+            <label class="sport-check-item"><input type="checkbox" value="Basketball" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏀 Basketball</span></label>
+            <label class="sport-check-item"><input type="checkbox" value="Kabaddi" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">>< Kabaddi</span></label>
             <label class="sport-check-item"><input type="checkbox" value="Badminton" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏸 Badminton</span></label>
             <label class="sport-check-item"><input type="checkbox" value="Athletics" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏃 Athletics</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Boxing" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🥊 Boxing</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Kabaddi" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🤼 Kabaddi</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Swimming" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏊 Swimming</span></label>
-            <label class="sport-check-item"><input type="checkbox" value="Chess" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">♟️ Chess</span></label>
+            <label class="sport-check-item"><input type="checkbox" value="Table Tennis" onchange="onSportToggle(this)"><div class="check-box"></div><span class="check-label">🏓 Table Tennis</span></label>
           </div>
         </div>
         <div class="form-group full">
@@ -893,6 +1293,104 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
           * Confirmation and Reference ID will be sent to your registered email.
       </p>
       <button class="btn-submit" id="submit-btn" onclick="submitRegistration()">CONFIRM REGISTRATION</button>
+    </div>
+  </div>
+</section>
+
+<!-- PAYMENT PORTAL -->
+<section id="payment">
+  <div class="section-header reveal">
+    <span class="section-tag">// complete your payment</span>
+    <h2 class="section-title">PAYMENT <span class="accent">PORTAL</span></h2>
+  </div>
+  <div class="payment-details-grid">
+    <div class="qr-card reveal">
+      <span class="qr-card-title">SCAN & PAY</span>
+      <div class="qr-image">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyOTAgMjkwIj48cmVjdCB3aWR0aD0iMjkwIiBoZWlnaHQ9IjI5MCIgZmlsbD0iI2ZmZiIvPjxnIGZpbGw9IiMwMDAiPjxyZWN0IHg9IjIwIiB5PSIyMCIgd2lkdGg9IjcwIiBoZWlnaHQ9IjcwIi8+PHJlY3QgeD0iMjgiIHk9IjI4IiB3aWR0aD0iNTQiIGhlaWdodD0iNTQiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSIzNiIgeT0iMzYiIHdpZHRoPSIzOCIgaGVpZ2h0PSIzOCIvPjxyZWN0IHg9IjIwMCIgeT0iMjAiIHdpZHRoPSI3MCIgaGVpZ2h0PSI3MCIvPjxyZWN0IHg9IjIwOCIgeT0iMjgiIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjIxNiIgeT0iMzYiIHdpZHRoPSIzOCIgaGVpZ2h0PSIzOCIvPjxyZWN0IHg9IjIwIiB5PSIyMDAiIHdpZHRoPSI3MCIgaGVpZ2h0PSI3MCIvPjxyZWN0IHg9IjI4IiB5PSIyMDgiIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjM2IiB5PSIyMTYiIHdpZHRoPSIzOCIgaGVpZ2h0PSIzOCIvPjxyZWN0IHg9IjEwMCIgeT0iMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEyMCIgeT0iMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE2MCIgeT0iMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEzMCIgeT0iNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE1MCIgeT0iNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE3MCIgeT0iNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEyMCIgeT0iNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE1MCIgeT0iNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE3MCIgeT0iNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iODAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEzMCIgeT0iODAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE2MCIgeT0iODAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjIwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjQwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjYwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjgwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxMjAiIHk9IjEwMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTQwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE2MCIgeT0iMTAwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxODAiIHk9IjEwMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjAwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjIyMCIgeT0iMTAwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyNDAiIHk9IjEwMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjYwIiB5PSIxMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iMTIwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxNDAiIHk9IjEyMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTcwIiB5PSIxMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjIwMCIgeT0iMTIwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyNDAiIHk9IjEyMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjAiIHk9IjE0MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iNjAiIHk9IjE0MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTIwIiB5PSIxNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE2MCIgeT0iMTQwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyMjAiIHk9IjE0MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjYwIiB5PSIxNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjQwIiB5PSIxNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjgwIiB5PSIxNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iMTYwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxNDAiIHk9IjE2MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTgwIiB5PSIxNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjIwMCIgeT0iMTYwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyNDAiIHk9IjE2MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iNDAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iNjAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iODAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTAwIiB5PSIxODAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEyMCIgeT0iMTgwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxNDAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTYwIiB5PSIxODAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE4MCIgeT0iMTgwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyMDAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjIwIiB5PSIxODAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjI0MCIgeT0iMTgwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyNjAiIHk9IjE4MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTAwIiB5PSIyMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE0MCIgeT0iMjAwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxODAiIHk9IjIwMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjIwIiB5PSIyMDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjI2MCIgeT0iMjAwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxMDAiIHk9IjIyMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTIwIiB5PSIyMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjE1MCIgeT0iMjIwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyMDAiIHk9IjIyMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjQwIiB5PSIyMjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iMjQwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxMzAiIHk9IjI0MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTYwIiB5PSIyNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjIxMCIgeT0iMjQwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyNDAiIHk9IjI0MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMjYwIiB5PSIyNDAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjEwMCIgeT0iMjYwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIxNDAiIHk9IjI2MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PHJlY3QgeD0iMTgwIiB5PSIyNjAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIvPjxyZWN0IHg9IjIyMCIgeT0iMjYwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiLz48cmVjdCB4PSIyNjAiIHk9IjI2MCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PC9nPjx0ZXh0IHg9IjE0NSIgeT0iMTQ4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiIGZvbnQtd2VpZ2h0PSJib2xkIj5VUEk8L3RleHQ+PC9zdmc+" alt="UPI Payment QR Code" id="payment-qr-img">
+      </div>
+      <p class="qr-note">Scan this QR code with any UPI app<br>(GPay, PhonePe, Paytm, etc.)</p>
+    </div>
+    <div class="bank-card reveal">
+      <span class="bank-card-title">BANK DETAILS</span>
+      <div class="bank-detail-row">
+        <span class="bank-detail-label">Account Name</span>
+        <span class="bank-detail-value">BKBIET Sports Committee</span>
+      </div>
+      <div class="bank-detail-row">
+        <span class="bank-detail-label">Account No.</span>
+        <span class="bank-detail-value highlight">XXXX XXXX XXXX 1234</span>
+      </div>
+      <div class="bank-detail-row">
+        <span class="bank-detail-label">IFSC Code</span>
+        <span class="bank-detail-value">SBIN0XXXXXX</span>
+      </div>
+      <div class="bank-detail-row">
+        <span class="bank-detail-label">Bank Name</span>
+        <span class="bank-detail-value">State Bank of India</span>
+      </div>
+      <div class="bank-detail-row">
+        <span class="bank-detail-label">UPI ID</span>
+        <span class="bank-detail-value highlight">quasar2026@sbi</span>
+      </div>
+      <div class="bank-detail-row">
+        <span class="bank-detail-label">Branch</span>
+        <span class="bank-detail-value">Pilani, Rajasthan</span>
+      </div>
+    </div>
+  </div>
+  <div class="pay-form-container">
+    <div class="pay-form reveal">
+      <div class="pay-form-grid">
+        <div class="form-group">
+          <label class="form-label">Registration Ref ID *</label>
+          <select class="form-select" id="pay-refid">
+            <option value="">Select your registration</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount Paid (₹) *</label>
+          <input class="form-input" type="number" id="pay-amount" placeholder="Enter amount paid">
+        </div>
+        <div class="form-group">
+          <label class="form-label">UTR / Transaction ID *</label>
+          <input class="form-input" type="text" id="pay-utr" placeholder="Enter UTR or Transaction ID">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Mode *</label>
+          <select class="form-select" id="pay-mode">
+            <option value="">Select payment mode</option>
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="NEFT">NEFT</option>
+            <option value="IMPS">IMPS</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date of Payment *</label>
+          <input class="form-input" type="date" id="pay-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Screenshot * <span style="color:#ff3366;font-size:.6rem">(MANDATORY)</span></label>
+          <div class="screenshot-upload" id="screenshot-upload" onclick="document.getElementById('pay-screenshot').click()">
+            <span class="screenshot-upload-icon">📷</span>
+            <span class="screenshot-upload-text" id="screenshot-text">Click to upload payment screenshot</span>
+            <span class="screenshot-upload-text mandatory">* Required for verification</span>
+            <img class="screenshot-preview" id="screenshot-preview">
+          </div>
+          <input type="file" id="pay-screenshot" accept="image/*" style="display:none" onchange="handleScreenshot(this)">
+        </div>
+      </div>
+      <p class="form-note">
+        * Upload a clear screenshot of your payment confirmation.<br>
+        * Our team will manually verify your payment within 24-48 hours.<br>
+        * Once verified, your registration status will be updated to CONFIRMED.
+      </p>
+      <button class="btn-submit" id="pay-submit-btn" onclick="submitPayment()">SUBMIT PAYMENT DETAILS</button>
+      <div class="payment-status-box" id="payment-status-box">
+        <span class="status-icon" id="pay-status-icon">⏳</span>
+        <span class="status-text" id="pay-status-text">Payment Pending Verification</span>
+      </div>
     </div>
   </div>
 </section>
@@ -926,10 +1424,10 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
     <div class="contact-info-block reveal">
       <span class="contact-block-title">GET IN TOUCH</span>
       <div class="contact-item"><span class="contact-icon">📍</span><div class="contact-detail"><span class="contact-key">Location</span><span class="contact-val">BKBIET, Pilani, Rajasthan - 333031</span></div></div>
-      <div class="contact-item"><span class="contact-icon">📧</span><div class="contact-detail"><span class="contact-key">Email</span><span class="contact-val"><a href="mailto:quasar2026@bkbiet.ac.in">quasar2026@bkbiet.ac.in</a></span></div></div>
-      <div class="contact-item"><span class="contact-icon">📱</span><div class="contact-detail"><span class="contact-key">Sports Secretary</span><span class="contact-val"><a href="tel:+919876543210">+91 98765 43210</a></span></div></div>
-      <div class="contact-item"><span class="contact-icon">📱</span><div class="contact-detail"><span class="contact-key">Co-ordinator</span><span class="contact-val"><a href="tel:+919876543211">+91 98765 43211</a></span></div></div>
-      <div class="contact-item"><span class="contact-icon">🔗</span><div class="contact-detail"><span class="contact-key">Instagram</span><span class="contact-val"><a href="#">@quasar_bkbiet</a></span></div></div>
+      <div class="contact-item"><span class="contact-icon">✉</span><div class="contact-detail"><span class="contact-key">Email</span><span class="contact-val"><a href="mailto:quasar2026@bkbiet.ac.in">quasar2026@bkbiet.ac.in</a></span></div></div>
+      <div class="contact-item"><span class="contact-icon">📞</span><div class="contact-detail"><span class="contact-key">Sports Secretary</span><span class="contact-val"><a href="tel:+919876543210">+91 98765 43210</a></span></div></div>
+      <div class="contact-item"><span class="contact-icon">📞</span><div class="contact-detail"><span class="contact-key">Co-ordinator</span><span class="contact-val"><a href="tel:+919876543211">+91 98765 43211</a></span></div></div>
+      <div class="contact-item"><span class="contact-icon">=</span><div class="contact-detail"><span class="contact-key">Instagram</span><span class="contact-val"><a href="#">@quasar_bkbiet</a></span></div></div>
       <div class="contact-item"><span class="contact-icon">🕒</span><div class="contact-detail"><span class="contact-key">Support Hours</span><span class="contact-val">Mon-Sat • 10:00 AM - 6:00 PM</span></div></div>
     </div>
     <div class="contact-info-block reveal">
@@ -959,7 +1457,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
   <ul class="footer-links">
     <li><a href="#hero">Home</a></li><li><a href="#sports">Sports</a></li>
     <li><a href="#schedule">Schedule</a></li><li><a href="#pricing">Pricing</a></li>
-    <li><a href="#register">Register</a></li><li><a href="#lookup">My Registration</a></li>
+    <li><a href="#register">Register</a></li><li><a href="#payment">Payment</a></li><li><a href="#lookup">My Registration</a></li>
     <li><a href="#contact">Contact</a></li>
   </ul>
   <p class="footer-copy">© 2026 BKBIET PILANI • QUASAR SPORTS FEST • ALL RIGHTS RESERVED</p>
@@ -969,7 +1467,7 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
 <!-- REGISTRATION SUCCESS MODAL -->
 <div class="modal-overlay" id="reg-modal">
   <div class="modal-box">
-    <span class="modal-icon">✅</span>
+    <span class="modal-icon"></span>
     <span class="modal-title">REGISTERED!</span>
     <div class="modal-ref" id="modal-refid">QSR-XXXXXXXX</div>
     <div class="modal-details" id="modal-details"></div>
@@ -978,6 +1476,70 @@ footer{position:relative;z-index:1;background:linear-gradient(135deg,rgba(5,5,15
       A confirmation has been recorded in our system.
     </p>
     <button class="btn-primary" onclick="closeRegModal()" style="width:100%">CLOSE & SAVE REF ID</button>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="auth-overlay" id="auth-modal">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeAuthModal()">&times;</button>
+    <div class="auth-title">QUASAR 2026</div>
+    <div class="auth-subtitle">Login to register for sports events</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')" id="tab-login">Login</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')" id="tab-signup">Sign Up</button>
+      <div class="auth-tab-indicator" id="auth-tab-indicator" style="left:0"></div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div class="auth-form active" id="form-login">
+      <button class="btn-google" onclick="googleSignIn()">
+        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Sign in with Google
+      </button>
+      <div class="auth-divider"><span>or</span></div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" id="auth-login-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="auth-login-pass" placeholder="Enter your password">
+      </div>
+      <button class="btn-auth-submit" onclick="authLogin()">LOGIN</button>
+      <div class="auth-footer">Don't have an account? <a onclick="switchAuthTab('signup')">Sign up here</a></div>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div class="auth-form" id="form-signup">
+      <button class="btn-google" onclick="googleSignIn()">
+        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Sign up with Google
+      </button>
+      <div class="auth-divider"><span>or</span></div>
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input class="form-input" type="text" id="auth-signup-name" placeholder="Enter your full name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address *</label>
+        <input class="form-input" type="email" id="auth-signup-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number *</label>
+        <input class="form-input" type="tel" id="auth-signup-phone" placeholder="+91 XXXXX XXXXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password * <span style="color:rgba(255,255,255,.3);font-size:.55rem">(min 6 chars)</span></label>
+        <input class="form-input" type="password" id="auth-signup-pass" placeholder="Create a password">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password *</label>
+        <input class="form-input" type="password" id="auth-signup-pass2" placeholder="Confirm your password">
+      </div>
+      <button class="btn-auth-submit" onclick="authSignup()">CREATE ACCOUNT</button>
+      <div class="auth-footer">Already have an account? <a onclick="switchAuthTab('login')">Login here</a></div>
+    </div>
   </div>
 </div>
 
@@ -992,6 +1554,8 @@ async function apiCall(endpoint, method='GET', body=null) {
   if (!API) return simulateAPI(endpoint, method, body);
   try {
     const opts = { method, headers: {'Content-Type':'application/json'} };
+    const token = sessionStorage.getItem('quasarToken');
+    if (token) opts.headers['x-user-token'] = token;
     if (body) opts.body = JSON.stringify(body);
     const res = await fetch(API + endpoint, opts);
     return await res.json();
@@ -1121,7 +1685,13 @@ function clearErrors() {
 // --- REGISTRATION ---
 async function submitRegistration() {
   clearErrors();
-  const name=getVal('reg-name'), collegeId=getVal('reg-id'), college=getVal('reg-college');
+  const name=getVal('reg-name'), collegeId=getVal('reg-id');
+  let college=getVal('reg-college');
+  // Handle "Other (Academy / Club)" — use the custom field value
+  if(college === 'Other (Academy / Club)') {
+    college = getVal('reg-college-other');
+    if(!college){setError('reg-college-other','Please enter your academy / club name');return;}
+  }
   const year=getVal('reg-year'), email=getVal('reg-email'), phone=getVal('reg-phone');
   const sports=[...document.querySelectorAll('#sports-checkboxes input:checked')].map(c=>c.value);
   const accommodation=document.getElementById('reg-accom').value;
@@ -1154,10 +1724,15 @@ async function submitRegistration() {
   document.getElementById('reg-modal').classList.add('active');
   toast(`Registration successful! Ref: ${data.refId}`, 'success', 8000);
   resetRegForm();
+  refreshUserData();
+  // After a delay, suggest payment
+  setTimeout(() => {
+    toast('Complete your payment to confirm registration →', 'info', 10000);
+  }, 3000);
 }
 
 function resetRegForm() {
-  ['reg-name','reg-id','reg-college','reg-email','reg-phone'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['reg-name','reg-id','reg-college','reg-college-other','reg-email','reg-phone'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.style.display=id==='reg-college-other'?'none':'';}});
   document.getElementById('reg-year').value='';
   document.getElementById('reg-accom').value='no';
   document.querySelectorAll('#sports-checkboxes input').forEach(cb=>{cb.checked=false;});
@@ -1165,7 +1740,16 @@ function resetRegForm() {
   updateFee();
 }
 
-function closeRegModal() { document.getElementById('reg-modal').classList.remove('active'); }
+function closeRegModal() {
+  document.getElementById('reg-modal').classList.remove('active');
+  // Scroll to payment section if it's visible
+  setTimeout(() => {
+    const paySection = document.getElementById('payment');
+    if(paySection && paySection.classList.contains('visible')) {
+      paySection.scrollIntoView({behavior:'smooth'});
+    }
+  }, 300);
+}
 
 // --- LOOKUP ---
 async function lookupRegistration() {
@@ -1187,8 +1771,13 @@ async function lookupRegistration() {
   }
 
   const r = data.registration;
-  const statusClass = r.status==='confirmed'?'status-confirmed':'status-pending';
-  const statusLabel = r.status==='confirmed'?'✔ Confirmed':'⏳ Pending Payment';
+  // Determine status label based on all possible statuses
+  let statusClass = 'status-pending';
+  let statusLabel = '⏳ Pending';
+  if(r.status === 'confirmed') { statusClass = 'status-confirmed'; statusLabel = ' Confirmed & Verified'; }
+  else if(r.status === 'payment_submitted') { statusClass = 'status-pending'; statusLabel = '⏳ Payment Submitted — Awaiting Verification'; }
+  else if(r.status === 'payment_rejected') { statusClass = 'status-pending'; statusLabel = '❌ Payment Rejected — Contact Support'; }
+  else { statusLabel = '⏳ Pending Payment'; }
 
   contentEl.innerHTML = `
     <div class="result-item"><span class="result-key">Reference ID</span><span class="result-val" style="color:var(--q-gold)">${r.refId}</span></div>
@@ -1198,7 +1787,7 @@ async function lookupRegistration() {
     <div class="result-item"><span class="result-key">College ID</span><span class="result-val">${r.collegeId}</span></div>
     <div class="result-item"><span class="result-key">Year</span><span class="result-val">${r.year}</span></div>
     <div class="result-item full" style="grid-column:1/-1"><span class="result-key">Sports Registered</span><span class="result-val">${r.sports.join(' • ')}</span></div>
-    <div class="result-item"><span class="result-key">Accommodation</span><span class="result-val">${r.accommodation?'✔ Yes (₹500)':'No'}</span></div>
+    <div class="result-item"><span class="result-key">Accommodation</span><span class="result-val">${r.accommodation?' Yes (₹500)':'No'}</span></div>
     <div class="result-item"><span class="result-key">Total Fee</span><span class="result-val" style="color:var(--q-accent)">₹${r.fees.total.toLocaleString('en-IN')}</span></div>
     <div class="result-item" style="grid-column:1/-1"><span class="result-key">Registered At</span><span class="result-val" style="font-size:.85rem;color:rgba(255,255,255,.5)">${new Date(r.registeredAt).toLocaleString('en-IN')}</span></div>
   `;
@@ -1221,7 +1810,7 @@ async function sendContact() {
 
   if(!data.success){(data.errors||['Failed to send']).forEach(e=>toast(e,'error'));return;}
 
-  toast(`✔ Message sent! Ticket ID: ${data.ticketId}. We'll reply within 24 hours.`,'success',8000);
+  toast(` Message sent! Ticket ID: ${data.ticketId}. We'll reply within 24 hours.`,'success',8000);
   document.getElementById('ct-name').value='';
   document.getElementById('ct-email').value='';
   document.getElementById('ct-type').value='';
@@ -1238,6 +1827,7 @@ document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click
 // --- SPORT CARD -> SCROLL TO REGISTER ---
 document.querySelectorAll('.sport-card').forEach(card=>{
   card.addEventListener('click',()=>{
+    if(!isLoggedIn()){openAuthModal();return;}
     const sportName=card.querySelector('.sport-name').textContent.trim();
     document.getElementById('register').scrollIntoView({behavior:'smooth'});
     setTimeout(()=>{
@@ -1247,15 +1837,477 @@ document.querySelectorAll('.sport-card').forEach(card=>{
     },600);
   });
 });
+
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+//  AUTH SYSTEM
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+function isLoggedIn() {
+  return !!sessionStorage.getItem('quasarToken');
+}
+function getCurrentUser() {
+  const u = sessionStorage.getItem('quasarUser');
+  return u ? JSON.parse(u) : null;
+}
+function setAuthSession(token, user) {
+  sessionStorage.setItem('quasarToken', token);
+  sessionStorage.setItem('quasarUser', JSON.stringify(user));
+  updateAuthUI();
+}
+function clearAuthSession() {
+  sessionStorage.removeItem('quasarToken');
+  sessionStorage.removeItem('quasarUser');
+  sessionStorage.removeItem('quasarRegs');
+  sessionStorage.removeItem('quasarPayments');
+  updateAuthUI();
+}
+
+// Auth Modal
+function openAuthModal(tab) {
+  document.getElementById('auth-modal').classList.add('active');
+  if(tab) switchAuthTab(tab);
+}
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.remove('active');
+}
+function switchAuthTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-signup').classList.toggle('active', tab==='signup');
+  document.getElementById('form-login').classList.toggle('active', tab==='login');
+  document.getElementById('form-signup').classList.toggle('active', tab==='signup');
+  document.getElementById('auth-tab-indicator').style.left = tab==='login' ? '0' : '50%';
+}
+
+// Handle Register Click (nav CTA / hero buttons)
+function handleRegisterClick() {
+  if(isLoggedIn()) {
+    document.getElementById('register').scrollIntoView({behavior:'smooth'});
+    closeMenu();
+  } else {
+    openAuthModal('login');
+  }
+}
+
+// Login
+async function authLogin() {
+  const email = document.getElementById('auth-login-email').value.trim();
+  const password = document.getElementById('auth-login-pass').value;
+  if(!email||!password){toast('Please fill email and password','error');return;}
+
+  const data = await apiCall('/auth/login','POST',{email,password});
+  if(!data.success){toast(data.message||data.errors?.[0]||'Login failed','error');return;}
+
+  setAuthSession(data.token, data.user);
+  closeAuthModal();
+  toast(`Welcome back, ${data.user.name}!`,'success');
+  document.getElementById('auth-login-email').value='';
+  document.getElementById('auth-login-pass').value='';
+  refreshUserData();
+}
+
+// Signup
+async function authSignup() {
+  const name = document.getElementById('auth-signup-name').value.trim();
+  const email = document.getElementById('auth-signup-email').value.trim();
+  const phone = document.getElementById('auth-signup-phone').value.trim();
+  const pass = document.getElementById('auth-signup-pass').value;
+  const pass2 = document.getElementById('auth-signup-pass2').value;
+
+  if(!name||!email||!phone||!pass){toast('Please fill all fields','error');return;}
+  if(pass.length<6){toast('Password must be at least 6 characters','error');return;}
+  if(pass!==pass2){toast('Passwords do not match','error');return;}
+
+  const data = await apiCall('/auth/signup','POST',{name,email,phone,password:pass});
+  if(!data.success){(data.errors||[data.message||'Signup failed']).forEach(e=>toast(e,'error'));return;}
+
+  setAuthSession(data.token, data.user);
+  closeAuthModal();
+  toast(`Welcome to QUASAR 2026, ${data.user.name}!`,'success');
+  ['auth-signup-name','auth-signup-email','auth-signup-phone','auth-signup-pass','auth-signup-pass2'].forEach(id=>{document.getElementById(id).value='';});
+  refreshUserData();
+}
+
+// Google Sign-In (Google Identity Services API)
+const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+const hasRealGoogleClientId = !GOOGLE_CLIENT_ID.startsWith('YOUR_');
+
+function googleSignIn() {
+  if (!hasRealGoogleClientId) {
+    // No real Client ID configured — use demo mode
+    demoGoogleSignIn();
+    return;
+  }
+  // Real Client ID configured — use Google Identity Services
+  if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+    try {
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+      google.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          toast('Google popup was blocked. Try again.','error');
+        }
+      });
+    } catch(e) {
+      toast('Google Sign-In unavailable','error');
+    }
+  } else {
+    toast('Google Sign-In library not loaded','error');
+  }
+}
+
+// Handle Google credential response (JWT decode)
+function handleGoogleCredential(response) {
+  try {
+    const payload = JSON.parse(atob(response.credential.split('.')[1]));
+    const name = payload.name || payload.given_name || 'Google User';
+    const email = payload.email;
+    const googleId = payload.sub;
+    processGoogleUser(name, email, googleId);
+  } catch(e) {
+    toast('Failed to process Google sign-in','error');
+  }
+}
+
+function processGoogleUser(name, email, googleId) {
+  apiCall('/auth/google','POST',{name,email,googleId}).then(data=>{
+    if(!data.success){toast(data.message||'Google sign-in failed','error');return;}
+    setAuthSession(data.token, data.user);
+    closeAuthModal();
+    toast(`Signed in with Google! Welcome, ${data.user.name}!`,'success');
+    refreshUserData();
+  });
+}
+
+// Demo Google Sign-In (used when no real Client ID is configured)
+function demoGoogleSignIn() {
+  const name = prompt('Demo Mode — Enter your name:');
+  if(!name) return;
+  const email = prompt('Enter your email:');
+  if(!email) return;
+  processGoogleUser(name, email, 'demo_google_'+Date.now());
+}
+
+// Update Nav UI
+function updateAuthUI() {
+  const area = document.getElementById('nav-auth-area');
+  const guard = document.getElementById('reg-auth-guard');
+  const paymentSection = document.getElementById('payment');
+
+  if(isLoggedIn()) {
+    const user = getCurrentUser();
+    const initial = user.name.charAt(0).toUpperCase();
+    area.innerHTML = `
+      <div class="nav-user-badge">
+        <div class="nav-user-avatar">${initial}</div>
+        <span class="nav-user-name">${user.name.split(' ')[0]}</span>
+        <button class="btn-logout" onclick="logOut()">LOGOUT</button>
+      </div>`;
+    if(guard) guard.classList.add('hidden');
+    // Auto-fill email and phone from user data
+    const regEmail = document.getElementById('reg-email');
+    const regPhone = document.getElementById('reg-phone');
+    const regName = document.getElementById('reg-name');
+    if(regEmail && !regEmail.value) regEmail.value = user.email || '';
+    if(regPhone && !regPhone.value && user.phone) regPhone.value = user.phone;
+    if(regName && !regName.value) regName.value = user.name || '';
+    // Show payment if user has registrations
+    checkPaymentVisibility();
+  } else {
+    area.innerHTML = '<button class="nav-cta" id="nav-cta-btn" onclick="handleRegisterClick()">Login / Register</button>';
+    if(guard) guard.classList.remove('hidden');
+    if(paymentSection) paymentSection.classList.remove('visible');
+    const payNavLink = document.getElementById('nav-pay-link');
+    if(payNavLink) payNavLink.classList.remove('visible');
+  }
+}
+
+function logOut() {
+  clearAuthSession();
+  toast('Logged out successfully','info');
+}
+
+// Refresh user data (registrations/payments)
+async function refreshUserData() {
+  if(!isLoggedIn()) return;
+  const data = await apiCall('/auth/me','GET');
+  if(data.success) {
+    if(data.registrations) {
+      sessionStorage.setItem('quasarRegs', JSON.stringify(data.registrations));
+    }
+    if(data.payments) {
+      sessionStorage.setItem('quasarPayments', JSON.stringify(data.payments));
+    }
+    checkPaymentVisibility();
+    populatePaymentRefIds(data.registrations, data.payments);
+    showPaymentStatuses(data.registrations, data.payments);
+  }
+}
+
+function checkPaymentVisibility() {
+  const paymentSection = document.getElementById('payment');
+  const payNavLink = document.getElementById('nav-pay-link');
+  if(!paymentSection) return;
+  const regs = JSON.parse(sessionStorage.getItem('quasarRegs') || '[]');
+  if(isLoggedIn() && regs.length > 0) {
+    paymentSection.classList.add('visible');
+    if(payNavLink) payNavLink.classList.add('visible');
+  } else {
+    paymentSection.classList.remove('visible');
+    if(payNavLink) payNavLink.classList.remove('visible');
+  }
+}
+
+function populatePaymentRefIds(regs, payments) {
+  const sel = document.getElementById('pay-refid');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">Select your registration</option>';
+  const paymentsList = payments || JSON.parse(sessionStorage.getItem('quasarPayments') || '[]');
+  (regs||[]).forEach(r => {
+    // Check if payment already submitted for this reg
+    const existingPayment = paymentsList.find(p => p.refId === r.refId);
+    const opt = document.createElement('option');
+    opt.value = r.refId;
+    if(existingPayment) {
+      const statusLabel = existingPayment.status === 'verified' ? ' VERIFIED' : 
+                          existingPayment.status === 'rejected' ? '❌ REJECTED' : '⏳ PENDING';
+      opt.textContent = `${r.refId} • ${r.sports.join(', ')} • ${statusLabel}`;
+      if(existingPayment.status === 'verified') opt.disabled = true;
+    } else {
+      const regStatus = r.status === 'confirmed' ? ' [ADMIN CONFIRMED]' : '';
+      opt.textContent = `${r.refId} • ${r.sports.join(', ')} • ₹${r.fees.total}${regStatus}`;
+    }
+    sel.appendChild(opt);
+  });
+}
+
+// Show payment verification statuses for all registrations
+function showPaymentStatuses(regs, payments) {
+  const statusBox = document.getElementById('payment-status-box');
+  if(!statusBox) return;
+  const paymentsList = payments || JSON.parse(sessionStorage.getItem('quasarPayments') || '[]');
+  if(paymentsList.length === 0) {
+    statusBox.classList.remove('visible');
+    return;
+  }
+
+  let html = '';
+  paymentsList.forEach(p => {
+    const reg = (regs||[]).find(r => r.refId === p.refId);
+    const sportsList = reg ? reg.sports.join(', ') : p.refId;
+    if(p.status === 'verified') {
+      html += `<div style="margin-bottom:.8rem"><span class="status-icon">✔</span><span class="status-text" style="color:#00ff88">${p.refId} • VERIFIED by Admin</span><br><span style="font-size:.7rem;color:rgba(255,255,255,.4)">${sportsList}</span></div>`;
+    } else if(p.status === 'rejected') {
+      html += `<div style="margin-bottom:.8rem"><span class="status-icon">❌</span><span class="status-text" style="color:#ff3366">${p.refId} • REJECTED</span><br><span style="font-size:.7rem;color:rgba(255,255,255,.4)">${sportsList} — Please contact support</span></div>`;
+    } else {
+      html += `<div style="margin-bottom:.8rem"><span class="status-icon">⏳</span><span class="status-text" style="color:#ffb300">${p.refId} • Pending Verification</span><br><span style="font-size:.7rem;color:rgba(255,255,255,.4)">${sportsList} — Usually verified within 24-48 hours</span></div>`;
+    }
+  });
+
+  statusBox.innerHTML = html;
+  // Apply correct visual class
+  const hasVerified = paymentsList.some(p => p.status === 'verified');
+  const allPending = paymentsList.every(p => p.status === 'pending_verification');
+  statusBox.classList.remove('pending','verified');
+  statusBox.classList.add('visible', hasVerified ? 'verified' : 'pending');
+}
+
+// Handle college "Other" selection
+function handleCollegeChange(input) {
+  const otherInput = document.getElementById('reg-college-other');
+  if(input.value === 'Other (Academy / Club)') {
+    otherInput.style.display = 'block';
+    otherInput.required = true;
+    otherInput.focus();
+  } else {
+    otherInput.style.display = 'none';
+    otherInput.value = '';
+    otherInput.required = false;
+  }
+}
+
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+//  PAYMENT SYSTEM
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+let paymentScreenshotData = null;
+
+function handleScreenshot(input) {
+  const file = input.files[0];
+  if(!file) return;
+  if(file.size > 5*1024*1024){toast('Screenshot must be under 5MB','error');return;}
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    paymentScreenshotData = e.target.result;
+    document.getElementById('screenshot-preview').src = paymentScreenshotData;
+    document.getElementById('screenshot-preview').style.display = 'block';
+    document.getElementById('screenshot-text').textContent = file.name;
+    document.getElementById('screenshot-upload').classList.add('has-file');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitPayment() {
+  const refId = document.getElementById('pay-refid').value;
+  const amount = document.getElementById('pay-amount').value;
+  const utr = document.getElementById('pay-utr').value.trim();
+  const mode = document.getElementById('pay-mode').value;
+  const paymentDate = document.getElementById('pay-date').value;
+
+  if(!refId){toast('Select your registration','error');return;}
+  if(!amount||Number(amount)<=0){toast('Enter valid payment amount','error');return;}
+  if(!utr){toast('Enter UTR/Transaction ID','error');return;}
+  if(!mode){toast('Select payment mode','error');return;}
+  if(!paymentDate){toast('Select payment date','error');return;}
+  if(!paymentScreenshotData){toast('Payment screenshot is MANDATORY. Please upload.','error');return;}
+
+  const btn = document.getElementById('pay-submit-btn');
+  btn.textContent='SUBMITTING...'; btn.classList.add('btn-loading');
+
+  const data = await apiCall('/payment/submit','POST',{refId,amount,utr,mode,paymentDate,screenshotData:paymentScreenshotData});
+  btn.textContent='SUBMIT PAYMENT DETAILS'; btn.classList.remove('btn-loading');
+
+  if(!data.success){
+    (data.errors||[data.message||'Payment submission failed']).forEach(e=>toast(e,'error',6000));
+    return;
+  }
+
+  toast(data.message||'Payment submitted!','success',8000);
+  // Show status
+  const statusBox = document.getElementById('payment-status-box');
+  statusBox.classList.add('visible','pending');
+  document.getElementById('pay-status-icon').textContent = '⏳';
+  document.getElementById('pay-status-text').textContent = `Payment ${data.paymentId} • Pending Verification`;
+
+  // Reset form
+  document.getElementById('pay-amount').value='';
+  document.getElementById('pay-utr').value='';
+  document.getElementById('pay-mode').value='';
+  document.getElementById('pay-date').value='';
+  paymentScreenshotData = null;
+  document.getElementById('screenshot-preview').style.display='none';
+  document.getElementById('screenshot-text').textContent='Click to upload payment screenshot';
+  document.getElementById('screenshot-upload').classList.remove('has-file');
+  document.getElementById('pay-screenshot').value='';
+}
+
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+//  LOCAL AUTH/PAYMENT SIMULATION
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+// Extend the simulator to handle auth and payment
+const _origSimulate = simulateAPI;
+simulateAPI = function(endpoint, method, body) {
+  // AUTH SIGNUP
+  if(endpoint==='/auth/signup' && method==='POST') {
+    return new Promise(resolve=>setTimeout(()=>{
+      const {name,email,phone,password} = body;
+      const errors=[];
+      if(!name?.trim()) errors.push('Full name is required');
+      if(!email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) errors.push('Valid email is required');
+      if(!password||password.length<6) errors.push('Password must be at least 6 characters');
+      if(errors.length) return resolve({success:false,errors});
+      const existing = (_store.users||[]).find(u=>u.email===email.toLowerCase());
+      if(existing) return resolve({success:false,errors:['Email already registered. Please login.']});
+      if(!_store.users) _store.users=[];
+      const token = 'demo_'+btoa(email+Date.now());
+      const user = {id:'U'+Date.now(),name:name.trim(),email:email.toLowerCase(),phone:phone||'',password,token,provider:'email'};
+      _store.users.push(user);
+      resolve({success:true,token,user:{id:user.id,name:user.name,email:user.email,phone:user.phone,provider:'email'}});
+    },500));
+  }
+  // AUTH LOGIN
+  if(endpoint==='/auth/login' && method==='POST') {
+    return new Promise(resolve=>setTimeout(()=>{
+      const {email,password} = body;
+      if(!_store.users) _store.users=[];
+      const user = _store.users.find(u=>u.email===email?.toLowerCase()&&u.password===password);
+      if(!user) return resolve({success:false,message:'Invalid email or password'});
+      user.token = 'demo_'+btoa(email+Date.now());
+      resolve({success:true,token:user.token,user:{id:user.id,name:user.name,email:user.email,phone:user.phone,provider:user.provider}});
+    },500));
+  }
+  // AUTH GOOGLE
+  if(endpoint==='/auth/google' && method==='POST') {
+    return new Promise(resolve=>setTimeout(()=>{
+      const {name,email} = body;
+      if(!_store.users) _store.users=[];
+      let user = _store.users.find(u=>u.email===email?.toLowerCase());
+      const token = 'demo_'+btoa(email+Date.now());
+      if(user){user.token=token;}
+      else{user={id:'U'+Date.now(),name,email:email.toLowerCase(),phone:'',password:null,token,provider:'google'};_store.users.push(user);}
+      resolve({success:true,token,user:{id:user.id,name:user.name,email:user.email,phone:user.phone,provider:'google'}});
+    },500));
+  }
+  // AUTH ME
+  if(endpoint==='/auth/me' && method==='GET') {
+    return new Promise(resolve=>setTimeout(()=>{
+      const token = sessionStorage.getItem('quasarToken');
+      if(!_store.users) _store.users=[];
+      const user = _store.users.find(u=>u.token===token);
+      if(!user) return resolve({success:false,message:'Not authenticated'});
+      const regs = _store.registrations.filter(r=>r.email===user.email);
+      const payments = (_store.payments||[]).filter(p=>regs.some(r=>r.refId===p.refId));
+      resolve({success:true,user:{id:user.id,name:user.name,email:user.email,phone:user.phone},registrations:regs.map(r=>({refId:r.refId,sports:r.sports,fees:r.fees,status:r.status})),payments});
+    },300));
+  }
+  // PAYMENT SUBMIT
+  if(endpoint==='/payment/submit' && method==='POST') {
+    return new Promise(resolve=>setTimeout(()=>{
+      const {refId,utr,amount,mode,paymentDate,screenshotData} = body;
+      const errors=[];
+      if(!refId) errors.push('Ref ID required');
+      if(!utr) errors.push('UTR required');
+      if(!amount) errors.push('Amount required');
+      if(!mode) errors.push('Mode required');
+      if(!screenshotData) errors.push('Screenshot is mandatory');
+      if(errors.length) return resolve({success:false,errors});
+      if(!_store.payments) _store.payments=[];
+      const existing = _store.payments.find(p=>p.refId===refId.toUpperCase());
+      if(existing) return resolve({success:false,message:'Payment already submitted for this registration'});
+      const paymentId = 'PAY-'+Math.random().toString(36).toUpperCase().substr(2,8);
+      _store.payments.push({paymentId,refId:refId.toUpperCase(),utr,amount:Number(amount),mode,paymentDate,status:'pending_verification'});
+      const reg = _store.registrations.find(r=>r.refId===refId.toUpperCase());
+      if(reg) reg.status='payment_submitted';
+      resolve({success:true,paymentId,status:'pending_verification',message:'Payment details submitted! Verification in 24-48 hours.'});
+    },800));
+  }
+  // Fallback to original
+  return _origSimulate(endpoint, method, body);
+};
+
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+//  INIT AUTH STATE ON LOAD
+// PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+updateAuthUI();
+if(isLoggedIn()) refreshUserData();
+
+// Auth modal close on overlay click
+document.getElementById('auth-modal').addEventListener('click',e=>{if(e.target.id==='auth-modal')closeAuthModal();});
+
+// Override hero CTA buttons
+document.querySelectorAll('a[href="#register"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    if(!isLoggedIn()){e.preventDefault();openAuthModal('login');}
+  });
+});
 </script>
 
-<!-- EXTERNAL LIBRARIES FOR 3D & SMOOTH SCROLLING -->
-<script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+<!-- EXTERNAL LIBRARIES -->
+<!-- GSAP + ScrollTrigger (needed by cinematic.js for animations) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<!-- Lenis smooth scroll (correct URL — old studio-freight repo was renamed) -->
+<script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
+<!-- Three.js for 3D background -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- BOOT SEQUENCE (runs before anything else is visible) -->
 <script src="/cinematic-boot.js"></script>
 <!-- CUSTOM 3D ENGINE -->
 <script src="/quasar-3d.js" defer></script>
+<!-- GSAP CINEMATIC ENGINE (cursor glow, smooth scroll, parallax, tilt, magnetic buttons) -->
+<script src="/cinematic.js" defer></script>
 
 <!-- FILM GRAIN GENERATOR -->
 <script>
