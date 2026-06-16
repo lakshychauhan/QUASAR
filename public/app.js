@@ -102,10 +102,18 @@ async function apiCall(endpoint, method='GET', body=null) {
   }
 
   try {
-    const opts = { method, headers: {'Content-Type':'application/json'} };
+    const opts = { method, headers: {} };
     const token = sessionStorage.getItem('quasarToken');
     if (token) opts.headers['x-user-token'] = token;
-    if (body) opts.body = JSON.stringify(body);
+    
+    if (body) {
+      if (body instanceof FormData) {
+        opts.body = body;
+      } else {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+    }
     const res = await fetch(API + endpoint, opts);
     return await res.json();
   } catch(e) {
@@ -184,9 +192,9 @@ function updateFee() {
   const accom = document.getElementById('reg-accom').value === 'yes' ? 500 : 0;
   const total = count*800 + accom;
   document.getElementById('fee-sports-count').textContent = `${count} sport(s)`;
-  document.getElementById('fee-sports-amt').textContent = `â‚¹${(count*800).toLocaleString('en-IN')}`;
-  document.getElementById('fee-accom-amt').textContent = `â‚¹${accom}`;
-  document.getElementById('fee-total').textContent = `â‚¹${total.toLocaleString('en-IN')}`;
+  document.getElementById('fee-sports-amt').textContent = `₹${(count*800).toLocaleString('en-IN')}`;
+  document.getElementById('fee-accom-amt').textContent = `₹${accom}`;
+  document.getElementById('fee-total').textContent = `₹${total.toLocaleString('en-IN')}`;
 }
 
 // --- TOAST SYSTEM ---
@@ -224,7 +232,7 @@ async function submitRegistration() {
   clearErrors();
   const name=getVal('reg-name'), collegeId=getVal('reg-id');
   let college=getVal('reg-college');
-  // Handle "Other (Academy / Club)" â€” use the custom field value
+  // Handle "Other (Academy / Club)" — use the custom field value
   if(college === 'Other (Academy / Club)') {
     college = getVal('reg-college-other');
     if(!college){setError('reg-college-other','Please enter your academy / club name');return;}
@@ -259,17 +267,19 @@ async function submitRegistration() {
   document.getElementById('modal-details').innerHTML = 
     `Name: <strong>${esc(data.name)}</strong><br>` +
     `Sports: <strong>${esc(data.sports.join(', '))}</strong><br>` +
-    `Reg Fee: â‚¹${data.fees.sportFee.toLocaleString('en-IN')}<br>` +
-    `Accommodation: â‚¹${data.fees.accomFee}<br>` +
-    `Total: <strong>â‚¹${data.fees.total.toLocaleString('en-IN')}</strong>`;
+    `Reg Fee: ₹${data.fees.sportFee.toLocaleString('en-IN')}<br>` +
+    `Accommodation: ₹${data.fees.accomFee}<br>` +
+    `Total: <strong>₹${data.fees.total.toLocaleString('en-IN')}</strong>`;
   document.getElementById('reg-modal').classList.add('active');
   trapFocusInModal('reg-modal');
   toast(`Registration successful! Ref: ${data.refId}`, 'success', 8000);
   resetRegForm();
+  window.lastRegistrationRefId = data.refId;
+  window.lastRegistrationTotal = data.fees.total;
   refreshUserData();
   // After a delay, suggest payment
   setTimeout(() => {
-    toast('Complete your payment to confirm registration â†’', 'info', 10000);
+    toast('Complete your payment to confirm registration →', 'info', 10000);
   }, 3000);
 }
 
@@ -282,9 +292,10 @@ function resetRegForm() {
   updateFee();
 }
 
-function closeRegModal() {
+function closeRegModal(skipScroll = false) {
   document.getElementById('reg-modal').classList.remove('active');
   releaseFocusTrap();
+  if (skipScroll) return;
   // Scroll to payment section if it's visible
   setTimeout(() => {
     const paySection = document.getElementById('payment');
@@ -292,6 +303,27 @@ function closeRegModal() {
       smoothScrollTo(paySection);
     }
   }, 300);
+}
+
+async function addSportsFromSuccessModal() {
+  const refId = document.getElementById('modal-refid').textContent.trim();
+  closeRegModal(true);
+  
+  // Wait to ensure user data (registrations) has updated
+  await refreshUserData();
+  
+  // Scroll to lookup section
+  smoothScrollTo('lookup');
+  
+  // Fill the lookup input and trigger search
+  document.getElementById('lookup-refid').value = refId;
+  await lookupRegistration();
+  
+  // Automatically expand the edit form if it can be edited
+  const triggerBtn = document.getElementById('btn-lookup-edit-trigger');
+  if (triggerBtn) {
+    toggleLookupEdit(refId);
+  }
 }
 
 // --- LOOKUP ---
@@ -314,6 +346,8 @@ async function lookupRegistration() {
   }
 
   const r = data.registration;
+  window.currentLookupReg = r;
+
   // Determine status label based on all possible statuses
   let statusClass = 'status-pending';
   let statusLabel = '⏳ Pending';
@@ -321,6 +355,25 @@ async function lookupRegistration() {
   else if(r.status === 'payment_submitted') { statusClass = 'status-pending'; statusLabel = '⏳ Payment Submitted — Awaiting Verification'; }
   else if(r.status === 'payment_rejected') { statusClass = 'status-pending'; statusLabel = '❌ Payment Rejected — Contact Support'; }
   else { statusLabel = '⏳ Pending Payment'; }
+
+  const canEdit = (r.status !== 'confirmed' && r.status !== 'payment_submitted');
+  let editHtml = '';
+  if (canEdit) {
+    editHtml = `
+      <div class="lookup-edit-section" style="grid-column: 1/-1; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px dashed rgba(0,229,255,.2)">
+        <button class="btn-profile-edit" id="btn-lookup-edit-trigger" onclick="toggleLookupEdit('${r.refId}')" style="width:100%">Add Sports to this Registration</button>
+        <div id="lookup-edit-form-wrap" style="display:none; margin-top: 1rem; text-align: left;">
+          <h4 style="font-family:var(--font-m);font-size:.75rem;color:var(--q-gold);margin-bottom:1rem;text-transform:uppercase">// Select sports to add:</h4>
+          <div style="display:grid;grid-template-columns: 1fr 1fr;gap:.8rem;margin-bottom:1.5rem;" id="lookup-sports-checkboxes"></div>
+          <div class="fee-display" style="margin-bottom:1.5rem;padding:1rem;background:rgba(255,255,255,0.02);border:1px solid rgba(0,229,255,0.1)">
+            <div class="fee-row"><span class="fee-item">Total Sports Selected</span><span class="fee-val" id="lookup-edit-sports-count">0</span></div>
+            <div class="fee-row"><span class="fee-item">Recalculated Fee</span><span class="fee-val" id="lookup-edit-sports-fee" style="color:var(--q-accent)">₹0</span></div>
+          </div>
+          <button class="btn-auth-submit" id="btn-lookup-edit-save" onclick="saveLookupSports('${r.refId}')" style="width:100%">CONFIRM & SAVE SPORTS</button>
+        </div>
+      </div>
+    `;
+  }
 
   contentEl.innerHTML = `
     <div class="result-item"><span class="result-key">Reference ID</span><span class="result-val" style="color:var(--q-gold)">${esc(r.refId)}</span></div>
@@ -333,9 +386,107 @@ async function lookupRegistration() {
     <div class="result-item"><span class="result-key">Accommodation</span><span class="result-val">${r.accommodation?'  Yes (₹500)':'No'}</span></div>
     <div class="result-item"><span class="result-key">Total Fee</span><span class="result-val" style="color:var(--q-accent)">₹${r.fees.total.toLocaleString('en-IN')}</span></div>
     <div class="result-item" style="grid-column:1/-1"><span class="result-key">Registered At</span><span class="result-val" style="font-size:.85rem;color:rgba(255,255,255,.5)">${esc(new Date(r.registeredAt).toLocaleString('en-IN'))}</span></div>
+    ${editHtml}
   `;
   resultEl.classList.add('show');
   toast(`Found: ${r.name} • ${r.sports.length} sport(s) registered`,'success');
+}
+
+function toggleLookupEdit(refId) {
+  if(!isLoggedIn()) {
+    toast('Please login to edit your registration', 'error');
+    openAuthModal('login');
+    return;
+  }
+
+  const user = getCurrentUser();
+  const r = window.currentLookupReg;
+
+  if (!r) return;
+  if (r.email.toLowerCase() !== user.email.toLowerCase()) {
+    toast('This registration does not belong to you. You can only edit your own registrations.', 'error');
+    return;
+  }
+
+  const formWrap = document.getElementById('lookup-edit-form-wrap');
+  const triggerBtn = document.getElementById('btn-lookup-edit-trigger');
+
+  if (formWrap.style.display === 'none') {
+    formWrap.style.display = 'block';
+    triggerBtn.textContent = 'Cancel Edit';
+    triggerBtn.style.background = 'rgba(255,51,102,0.1)';
+    triggerBtn.style.color = '#ff3366';
+    triggerBtn.style.borderColor = 'rgba(255,51,102,0.3)';
+
+    const container = document.getElementById('lookup-sports-checkboxes');
+    const ALLOWED_SPORTS = ["Cricket", "Football", "Volleyball", "Basketball", "Kabaddi", "Badminton", "Athletics", "Table Tennis"];
+
+    container.innerHTML = ALLOWED_SPORTS.map(sport => {
+      const isRegistered = r.sports.includes(sport);
+      return `
+        <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:${isRegistered ? 'rgba(255,255,255,.4)' : '#fff'};cursor:pointer">
+          <input type="checkbox" value="${sport}" ${isRegistered ? 'checked disabled' : ''} onchange="updateLookupSportsFee('${r.accommodation ? 'yes' : 'no'}')">
+          ${sport}
+        </label>
+      `;
+    }).join('');
+
+    updateLookupSportsFee(r.accommodation ? 'yes' : 'no');
+  } else {
+    formWrap.style.display = 'none';
+    triggerBtn.textContent = 'Add Sports to this Registration';
+    triggerBtn.style.background = '';
+    triggerBtn.style.color = '';
+    triggerBtn.style.borderColor = '';
+  }
+}
+
+function updateLookupSportsFee(accommodation) {
+  const checkboxes = document.querySelectorAll('#lookup-sports-checkboxes input[type="checkbox"]');
+  let selectedCount = 0;
+  checkboxes.forEach(cb => {
+    if(cb.checked) selectedCount++;
+  });
+  const accomFee = accommodation === 'yes' ? 500 : 0;
+  const newTotal = selectedCount * 800 + accomFee;
+  document.getElementById('lookup-edit-sports-count').textContent = selectedCount;
+  document.getElementById('lookup-edit-sports-fee').textContent = `₹${newTotal.toLocaleString('en-IN')}`;
+}
+
+async function saveLookupSports(refId) {
+  if(!isLoggedIn()) {
+    toast('Please login to edit your registration', 'error');
+    openAuthModal('login');
+    return;
+  }
+
+  const checkboxes = document.querySelectorAll('#lookup-sports-checkboxes input[type="checkbox"]:checked');
+  const sports = [...checkboxes].map(cb => cb.value);
+
+  if(sports.length === 0) {
+    toast('Please select at least one sport', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btn-lookup-edit-save');
+  btn.textContent = 'SAVING...'; btn.disabled = true;
+
+  const data = await apiCall(`/registration/${refId}/edit`, 'PATCH', { sports });
+  btn.textContent = 'CONFIRM & SAVE SPORTS'; btn.disabled = false;
+
+  if(!data.success) {
+    (data.errors || [data.message || 'Failed to update sports']).forEach(e => toast(e, 'error'));
+    return;
+  }
+
+  toast('Sports added successfully!', 'success');
+
+  // Re-trigger lookup to refresh the lookup view
+  document.getElementById('lookup-refid').value = refId;
+  await lookupRegistration();
+
+  // Refresh user data (for notifications, payment dropdown, etc)
+  refreshUserData();
 }
 
 // --- CONTACT ---
@@ -349,7 +500,7 @@ async function sendContact() {
   btn.textContent='SENDING...'; btn.style.opacity='.7'; btn.style.pointerEvents='none';
 
   const data = await apiCall('/contact','POST',{name,email,queryType,message});
-  btn.textContent='SEND MESSAGE âž”'; btn.style.opacity='1'; btn.style.pointerEvents='auto';
+  btn.textContent='SEND MESSAGE ➔'; btn.style.opacity='1'; btn.style.pointerEvents='auto';
 
   if(!data.success){(data.errors||['Failed to send']).forEach(e=>toast(e,'error'));return;}
 
@@ -413,6 +564,7 @@ function openAuthModal(tab) {
 function closeAuthModal() {
   document.getElementById('auth-modal').classList.remove('active');
   releaseFocusTrap();
+  setTimeout(showLoginForm, 300); // Reset back to login tab after animation
 }
 function switchAuthTab(tab) {
   document.getElementById('tab-login').classList.toggle('active', tab==='login');
@@ -439,7 +591,28 @@ async function authLogin() {
   if(!email||!password){toast('Please fill email and password','error');return;}
 
   const data = await apiCall('/auth/login','POST',{email,password});
-  if(!data.success){toast(data.message||data.errors?.[0]||'Login failed','error');return;}
+  if(!data.success){
+    if (data.code === 'PASSWORD_NOT_SET') {
+      toast(data.message, 'info', 8000);
+      window.resetPasswordEmail = email;
+      
+      // Hide login/signup tabs
+      document.querySelector('.auth-tabs').style.display = 'none';
+      document.getElementById('auth-modal-title').textContent = 'SET PASSWORD';
+      document.getElementById('auth-modal-desc').textContent = 'Set a password for your account';
+      
+      // Hide login/signup forms
+      document.getElementById('form-login').classList.remove('active');
+      document.getElementById('form-signup').classList.remove('active');
+      
+      // Show reset password form
+      document.getElementById('form-reset').classList.add('active');
+      document.getElementById('form-reset').style.display = 'block';
+      return;
+    }
+    toast(data.message||data.errors?.[0]||'Login failed','error');
+    return;
+  }
 
   setAuthSession(data.token, data.user);
   closeAuthModal();
@@ -485,11 +658,11 @@ if (hasRealGoogleClientId) {
 
 function googleSignIn() {
   if (!hasRealGoogleClientId) {
-    // No real Client ID configured â€” use demo mode
+    // No real Client ID configured — use demo mode
     demoGoogleSignIn();
     return;
   }
-  // Real Client ID configured â€” use Google Identity Services
+  // Real Client ID configured — use Google Identity Services
   if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
     try {
       google.accounts.id.initialize({
@@ -518,14 +691,14 @@ function handleGoogleCredential(response) {
     const name = payload.name || payload.given_name || 'Google User';
     const email = payload.email;
     const googleId = payload.sub;
-    processGoogleUser(name, email, googleId);
+    processGoogleUser(name, email, googleId, response.credential);
   } catch(e) {
     toast('Failed to process Google sign-in','error');
   }
 }
 
-function processGoogleUser(name, email, googleId) {
-  apiCall('/auth/google','POST',{name,email,googleId}).then(data=>{
+function processGoogleUser(name, email, googleId, credential) {
+  apiCall('/auth/google','POST',{name,email,googleId,credential}).then(data=>{
     if(!data.success){toast(data.message||'Google sign-in failed','error');return;}
     setAuthSession(data.token, data.user);
     closeAuthModal();
@@ -536,10 +709,8 @@ function processGoogleUser(name, email, googleId) {
 
 // Demo Google Sign-In (used when no real Client ID is configured)
 function demoGoogleSignIn() {
-  const name = prompt('Demo Mode â€” Enter your name:');
-  if(!name) return;
-  const email = prompt('Enter your email:');
-  if(!email) return;
+  const name = prompt('Demo Mode — Enter your name:') || 'Google User Test';
+  const email = prompt('Enter your email:') || 'googlelogin@example.com';
   processGoogleUser(name, email, 'demo_google_'+Date.now());
 }
 
@@ -554,8 +725,9 @@ function updateAuthUI() {
     const initial = user.name.charAt(0).toUpperCase();
     area.innerHTML = `
       <div class="nav-user-badge">
-        <div class="nav-user-avatar">${esc(initial)}</div>
-        <span class="nav-user-name">${esc(user.name.split(' ')[0])}</span>
+        <div class="nav-user-avatar" onclick="openProfileModal()" style="cursor:pointer" title="View Profile">${esc(initial)}</div>
+        <span class="nav-user-name" onclick="openProfileModal()" style="cursor:pointer" title="View Profile">${esc(user.name.split(' ')[0])}</span>
+        <button class="btn-profile-edit" onclick="openProfileModal()">EDIT</button>
         <button class="btn-logout" onclick="logOut()">LOGOUT</button>
       </div>`;
     if(guard) guard.classList.add('hidden');
@@ -634,6 +806,18 @@ function populatePaymentRefIds(regs, payments) {
     }
     sel.appendChild(opt);
   });
+
+  // Pre-select and auto-fill the newly registered ID and amount
+  if (window.lastRegistrationRefId) {
+    sel.value = window.lastRegistrationRefId;
+    const payAmtInput = document.getElementById('pay-amount');
+    if (payAmtInput && window.lastRegistrationTotal) {
+      payAmtInput.value = window.lastRegistrationTotal;
+    }
+    // Clear so we don't pre-fill on subsequent refreshUserData calls
+    window.lastRegistrationRefId = null;
+    window.lastRegistrationTotal = null;
+  }
 }
 
 // Show payment verification statuses for all registrations
@@ -687,11 +871,13 @@ function handleCollegeChange(input) {
 //  PAYMENT SYSTEM
 // PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
 let paymentScreenshotData = null;
+let paymentScreenshotFile = null;
 
 function handleScreenshot(input) {
   const file = input.files[0];
   if(!file) return;
   if(file.size > 5*1024*1024){toast('Screenshot must be under 5MB','error');return;}
+  paymentScreenshotFile = file;
 
   const reader = new FileReader();
   reader.onload = function(e) {
@@ -716,12 +902,25 @@ async function submitPayment() {
   if(!utr){toast('Enter UTR/Transaction ID','error');return;}
   if(!mode){toast('Select payment mode','error');return;}
   if(!paymentDate){toast('Select payment date','error');return;}
-  if(!paymentScreenshotData){toast('Payment screenshot is MANDATORY. Please upload.','error');return;}
+  if(!useSimulation && !paymentScreenshotFile){toast('Payment screenshot is MANDATORY. Please upload.','error');return;}
+  if(useSimulation && !paymentScreenshotData){toast('Payment screenshot is MANDATORY. Please upload.','error');return;}
 
   const btn = document.getElementById('pay-submit-btn');
   btn.textContent='SUBMITTING...'; btn.classList.add('btn-loading');
 
-  const data = await apiCall('/payment/submit','POST',{refId,amount,utr,mode,paymentDate,screenshotData:paymentScreenshotData});
+  let data;
+  if (useSimulation) {
+    data = await apiCall('/payment/submit','POST',{refId,amount,utr,mode,paymentDate,screenshotData:paymentScreenshotData});
+  } else {
+    const fd = new FormData();
+    fd.append('refId', refId);
+    fd.append('amount', amount);
+    fd.append('utr', utr);
+    fd.append('mode', mode);
+    fd.append('paymentDate', paymentDate);
+    fd.append('screenshot', paymentScreenshotFile);
+    data = await apiCall('/payment/submit','POST',fd);
+  }
   btn.textContent='SUBMIT PAYMENT DETAILS'; btn.classList.remove('btn-loading');
 
   if(!data.success){
@@ -733,8 +932,8 @@ async function submitPayment() {
   // Show status
   const statusBox = document.getElementById('payment-status-box');
   statusBox.classList.add('visible','pending');
-  document.getElementById('pay-status-icon').textContent = '\u23F3';
-  document.getElementById('pay-status-text').textContent = `Payment ${data.paymentId} \u2022 Pending Verification`;
+  document.getElementById('pay-status-icon').textContent = '⏳';
+  document.getElementById('pay-status-text').textContent = `Payment ${data.paymentId} • Pending Verification`;
 
   // Reset form
   document.getElementById('pay-amount').value='';
@@ -742,6 +941,7 @@ async function submitPayment() {
   document.getElementById('pay-mode').value='';
   document.getElementById('pay-date').value='';
   paymentScreenshotData = null;
+  paymentScreenshotFile = null;
   document.getElementById('screenshot-preview').style.display='none';
   document.getElementById('screenshot-text').textContent='Click to upload payment screenshot';
   document.getElementById('screenshot-upload').classList.remove('has-file');
@@ -771,7 +971,7 @@ document.querySelectorAll('a[href="#register"]').forEach(a=>{
   var c = document.getElementById('film-grain-canvas');
   if (!c) return;
 
-  // Skip on mobile/tablet â€” grain is hidden via CSS but JS still wastes cycles
+  // Skip on mobile/tablet — grain is hidden via CSS but JS still wastes cycles
   if (window.innerWidth < 768 || 'ontouchstart' in window) return;
 
   var ctx = c.getContext('2d');
@@ -842,9 +1042,89 @@ function togglePasswordVisibility(inputId, button) {
   }
 }
 
-/* Forgot password handler */
+/* Forgot password handler & forms toggle */
 function forgotPassword() {
-  toast('Please contact the sports committee admin at quasar2026@bkbiet.ac.in to reset your password.', 'info', 8000);
+  // Hide tabs
+  document.querySelector('.auth-tabs').style.display = 'none';
+  document.getElementById('auth-modal-title').textContent = 'RESET PASSWORD';
+  document.getElementById('auth-modal-desc').textContent = 'Recover your account password';
+  
+  // Hide login/signup
+  document.getElementById('form-login').classList.remove('active');
+  document.getElementById('form-signup').classList.remove('active');
+  
+  // Show forgot form
+  document.getElementById('form-forgot').classList.add('active');
+  document.getElementById('form-forgot').style.display = 'block';
+  
+  // Hide reset form (just in case)
+  document.getElementById('form-reset').classList.remove('active');
+  document.getElementById('form-reset').style.display = 'none';
+}
+
+function showLoginForm() {
+  document.querySelector('.auth-tabs').style.display = '';
+  document.getElementById('auth-modal-title').textContent = 'QUASAR 2026';
+  document.getElementById('auth-modal-desc').textContent = 'Login to register for sports events';
+  
+  document.getElementById('form-forgot').classList.remove('active');
+  document.getElementById('form-forgot').style.display = 'none';
+  document.getElementById('form-reset').classList.remove('active');
+  document.getElementById('form-reset').style.display = 'none';
+  
+  switchAuthTab('login');
+}
+
+async function handleForgotSubmit() {
+  const email = document.getElementById('auth-forgot-email').value.trim();
+  if (!email) { toast('Please enter your email', 'error'); return; }
+  
+  const btn = document.getElementById('btn-forgot-send');
+  btn.textContent = 'SENDING...'; btn.disabled = true;
+  
+  const data = await apiCall('/auth/forgot-password', 'POST', { email });
+  btn.textContent = 'SEND OTP'; btn.disabled = false;
+  
+  if (!data.success) {
+    toast(data.message || 'Failed to send OTP', 'error');
+    return;
+  }
+  
+  toast(data.message, 'success');
+  
+  // Move to Reset password form
+  document.getElementById('form-forgot').classList.remove('active');
+  document.getElementById('form-forgot').style.display = 'none';
+  
+  document.getElementById('form-reset').classList.add('active');
+  document.getElementById('form-reset').style.display = 'block';
+  
+  // Store email globally to use during reset phase
+  window.resetPasswordEmail = email;
+}
+
+async function handleResetSubmit() {
+  const email = window.resetPasswordEmail;
+  const otp = document.getElementById('auth-reset-otp').value.trim();
+  const password = document.getElementById('auth-reset-pass').value;
+  
+  if (!otp) { toast('Please enter the OTP code', 'error'); return; }
+  if (otp.length !== 6) { toast('OTP must be 6 digits', 'error'); return; }
+  if (!password || password.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
+  
+  const btn = document.getElementById('btn-reset-save');
+  btn.textContent = 'SAVING...'; btn.disabled = true;
+  
+  const data = await apiCall('/auth/reset-password', 'POST', { email, otp, password });
+  btn.textContent = 'SAVE PASSWORD'; btn.disabled = false;
+  
+  if (!data.success) {
+    (data.errors || [data.message || 'Verification failed']).forEach(e => toast(e, 'error'));
+    return;
+  }
+  
+  toast(data.message, 'success');
+  showLoginForm();
 }
 
 /* Focus trapping system for modals */
@@ -885,6 +1165,7 @@ function trapFocusInModal(modalId) {
     if (e.key === 'Escape') {
       if (modalId === 'auth-modal') closeAuthModal();
       if (modalId === 'reg-modal') closeRegModal();
+      if (modalId === 'profile-modal') closeProfileModal();
       return;
     }
 
@@ -952,5 +1233,181 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   observer.observe(document.body, { childList: true, subtree: true });
 });
+
+/* ── USER PROFILE & REGISTRATION EDIT MODAL LOGIC ── */
+function openProfileModal() {
+  if(!isLoggedIn()) return;
+  const user = getCurrentUser();
+  
+  document.getElementById('p-email').value = user.email || '';
+  document.getElementById('p-provider').value = user.provider || 'email';
+  document.getElementById('p-name').value = user.name || '';
+  document.getElementById('p-phone').value = user.phone || '';
+
+  // Render registrations tab
+  renderUserRegistrations();
+
+  // Reset tab active state
+  switchProfileTab('details');
+
+  document.getElementById('profile-modal').classList.add('active');
+  trapFocusInModal('profile-modal');
+}
+
+function closeProfileModal() {
+  document.getElementById('profile-modal').classList.remove('active');
+  releaseFocusTrap();
+}
+
+function switchProfileTab(tab) {
+  // Hide add sports if shown
+  document.getElementById('p-content-add-sports').style.display = 'none';
+
+  document.getElementById('p-tab-details').classList.toggle('active', tab === 'details');
+  document.getElementById('p-tab-regs').classList.toggle('active', tab === 'registrations');
+  
+  document.getElementById('p-content-details').style.display = tab === 'details' ? 'block' : 'none';
+  document.getElementById('p-content-registrations').style.display = tab === 'registrations' ? 'block' : 'none';
+  
+  document.getElementById('profile-tab-indicator').style.left = tab === 'details' ? '0' : '50%';
+}
+
+function renderUserRegistrations() {
+  const regs = JSON.parse(sessionStorage.getItem('quasarRegs') || '[]');
+  const listEl = document.getElementById('p-regs-list');
+  if(!listEl) return;
+  if(regs.length === 0) {
+    listEl.innerHTML = '<div style="font-family:var(--font-m);font-size:.75rem;color:rgba(255,255,255,.3);text-align:center;padding:2rem 0;">No registrations found. Go to Register section to submit a new entry.</div>';
+    return;
+  }
+  listEl.innerHTML = regs.map(r => {
+    let statusClass = 'status-pending';
+    let statusLabel = 'Pending';
+    if(r.status === 'confirmed') { statusClass = 'status-confirmed'; statusLabel = 'Confirmed'; }
+    else if(r.status === 'payment_submitted') { statusClass = 'status-pending'; statusLabel = 'Pay Submitted'; }
+    else if(r.status === 'payment_rejected') { statusClass = ''; statusLabel = 'Rejected'; }
+    
+    // Check if sports can be edited (only if status is pending_payment or payment_rejected)
+    const canEdit = (r.status !== 'confirmed' && r.status !== 'payment_submitted');
+    const editBtn = canEdit ? `<button class="btn-profile-edit" onclick="openAddSports('${r.refId}')" style="margin-top:.5rem;width:100%">Add Sports</button>` : '';
+
+    return `
+      <div class="p-reg-card">
+        <div class="p-reg-card-header">
+          <span style="font-family:var(--font-m);font-size:.75rem;color:var(--q-gold);font-weight:bold">${esc(r.refId)}</span>
+          <span class="status-badge ${statusClass}" style="padding:.1rem .4rem;font-size:.55rem">${statusLabel}</span>
+        </div>
+        <div style="font-size:.8rem;color:rgba(255,255,255,.7)">
+          <div>College: <strong>${esc(r.college)}</strong></div>
+          <div>Sports: <strong>${esc(r.sports.join(', '))}</strong></div>
+          <div>Accommodation: <strong>${r.accommodation ? 'Yes' : 'No'}</strong></div>
+          <div style="color:var(--q-accent);margin-top:.3rem;font-family:var(--font-m)">Fee Paid/Payable: ₹${r.fees.total}</div>
+        </div>
+        ${editBtn}
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveUserProfile() {
+  const name = document.getElementById('p-name').value.trim();
+  const phone = document.getElementById('p-phone').value.trim();
+
+  if(!name || !phone) {
+    toast('Name and phone number are required', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btn-profile-save');
+  btn.textContent = 'SAVING...'; btn.disabled = true;
+
+  const data = await apiCall('/user/profile', 'PATCH', { name, phone });
+  btn.textContent = 'SAVE DETAILS'; btn.disabled = false;
+
+  if(!data.success) {
+    (data.errors || [data.message || 'Failed to update profile']).forEach(e => toast(e, 'error'));
+    return;
+  }
+
+  // Update session storage
+  sessionStorage.setItem('quasarUser', JSON.stringify(data.user));
+  updateAuthUI();
+  toast('Profile updated successfully!', 'success');
+}
+
+const ALLOWED_SPORTS = ["Cricket", "Football", "Volleyball", "Basketball", "Kabaddi", "Badminton", "Athletics", "Table Tennis"];
+
+function openAddSports(refId) {
+  const regs = JSON.parse(sessionStorage.getItem('quasarRegs') || '[]');
+  const r = regs.find(reg => reg.refId === refId);
+  if(!r) return;
+
+  document.getElementById('p-add-sports-refid').value = r.refId;
+  document.getElementById('p-add-sports-ref').textContent = `Ref ID: ${r.refId}`;
+  
+  // Hide details and registrations, show add-sports subview
+  document.getElementById('p-content-details').style.display = 'none';
+  document.getElementById('p-content-registrations').style.display = 'none';
+  document.getElementById('p-content-add-sports').style.display = 'block';
+
+  const container = document.getElementById('p-sports-checkboxes');
+  if(container) {
+    container.innerHTML = ALLOWED_SPORTS.map(sport => {
+      const isRegistered = r.sports.includes(sport);
+      return `
+        <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:${isRegistered ? 'rgba(255,255,255,.4)' : '#fff'};cursor:pointer">
+          <input type="checkbox" value="${sport}" ${isRegistered ? 'checked disabled' : ''} onchange="updateAddSportsFee('${r.accommodation ? 'yes' : 'no'}')">
+          ${sport}
+        </label>
+      `;
+    }).join('');
+  }
+  updateAddSportsFee(r.accommodation ? 'yes' : 'no');
+}
+
+function updateAddSportsFee(accommodation) {
+  const checkboxes = document.querySelectorAll('#p-sports-checkboxes input[type="checkbox"]');
+  let selectedCount = 0;
+  checkboxes.forEach(cb => {
+    if(cb.checked) selectedCount++;
+  });
+  const accomFee = accommodation === 'yes' ? 500 : 0;
+  const newTotal = selectedCount * 800 + accomFee;
+  document.getElementById('p-add-sports-count').textContent = selectedCount;
+  document.getElementById('p-add-sports-fee').textContent = `₹${newTotal.toLocaleString('en-IN')}`;
+}
+
+function backToRegsList() {
+  document.getElementById('p-content-add-sports').style.display = 'none';
+  document.getElementById('p-content-registrations').style.display = 'block';
+  renderUserRegistrations();
+}
+
+async function saveRegistrationSports() {
+  const refId = document.getElementById('p-add-sports-refid').value;
+  const checkboxes = document.querySelectorAll('#p-sports-checkboxes input[type="checkbox"]:checked');
+  const sports = [...checkboxes].map(cb => cb.value);
+
+  if(sports.length === 0) {
+    toast('Please select at least one sport', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btn-add-sports-save');
+  btn.textContent = 'SAVING...'; btn.disabled = true;
+
+  const data = await apiCall(`/registration/${refId}/edit`, 'PATCH', { sports });
+  btn.textContent = 'CONFIRM & SAVE SPORTS'; btn.disabled = false;
+
+  if(!data.success) {
+    (data.errors || [data.message || 'Failed to update sports']).forEach(e => toast(e, 'error'));
+    return;
+  }
+
+  toast('Sports updated successfully!', 'success');
+  // Refresh and go back
+  await refreshUserData();
+  backToRegsList();
+}
 
 

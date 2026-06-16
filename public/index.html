@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#02020a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 <script>
   window.QUASAR_CONFIG = {
     // Set to true to force in-memory simulation (demo mode) even when served over HTTP
@@ -80,21 +80,7 @@
     <span><span class="hsb-dot green"></span> &nbsp;OCT 04-07 2026</span>
   </div>
 
-  <!-- Side bracket decorators -->
-  <div class="hero-terminal-frame">
-    <div class="htf-left">
-      [ QUASAR v2.0 ]<br>
-      &gt; node: bkbiet.ac.in<br>
-      &gt; status: LIVE<br>
-      &gt; uptime: 100%
-    </div>
-    <div class="htf-right">
-      [ SPORTS: 8 ]<br>
-      reg: OPEN &lt;<br>
-      accom: ₹500 &lt;<br>
-      entry: ₹800 &lt;
-    </div>
-  </div>
+
 
   <div class="hero-content">
     <span class="tag-line">// BKBIET Pilani Presents //</span>
@@ -574,18 +560,12 @@
 <footer>
   <span class="footer-logo">QUASAR</span>
   <span class="footer-tagline">Annual Sports Fest • BKBIET Pilani • 4-7 October 2026</span>
-  <ul class="footer-links">
-    <li><a href="#hero">Home</a></li><li><a href="#sports">Sports</a></li>
-    <li><a href="#schedule">Schedule</a></li><li><a href="#pricing">Pricing</a></li>
-    <li><a href="#register">Register</a></li><li><a href="#payment">Payment</a></li><li><a href="#lookup">My Registration</a></li>
-    <li><a href="#contact">Contact</a></li>
-  </ul>
   <p class="footer-copy">© 2026 BKBIET PILANI • QUASAR SPORTS FEST • ALL RIGHTS RESERVED</p>
-  <p class="footer-admin"><a href="admin.html">Admin Dashboard</a> • Powered by QUASAR Engine v1.0</p>
+  <p class="footer-admin">Powered by QUASAR Engine v1.0</p>
 </footer>
 
 <!-- REGISTRATION SUCCESS MODAL -->
-<div class="modal-overlay" id="reg-modal" role="dialog" aria-modal="true" aria-labelledby="reg-modal-title" aria-describedby="reg-modal-desc">
+<div class="modal-overlay" id="reg-modal" role="dialog" aria-modal="true" aria-labelledby="reg-modal-title" aria-describedby="reg-modal-desc" data-lenis-prevent>
   <div class="modal-box">
     <span class="modal-icon"> </span>
     <span class="modal-title" id="reg-modal-title">REGISTERED!</span>
@@ -596,11 +576,12 @@
       A confirmation has been recorded in our system.
     </p>
     <button class="btn-primary" onclick="closeRegModal()" style="width:100%">CLOSE & SAVE REF ID</button>
+    <button class="btn-outline" onclick="addSportsFromSuccessModal()" style="width:100%; margin-top:0.8rem">ADD MORE SPORTS</button>
   </div>
 </div>
 
 <!-- AUTH MODAL -->
-<div class="auth-overlay" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" aria-describedby="auth-modal-desc">
+<div class="auth-overlay" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" aria-describedby="auth-modal-desc" data-lenis-prevent>
   <div class="auth-box">
     <button class="auth-close" onclick="closeAuthModal()" aria-label="Close Authentication Modal">&times;</button>
     <div class="auth-title" id="auth-modal-title">QUASAR 2026</div>
@@ -681,9 +662,107 @@
       <button class="btn-auth-submit" type="submit">CREATE ACCOUNT</button>
       <div class="auth-footer">Already have an account? <a onclick="switchAuthTab('login')">Login here</a></div>
     </form>
+
+    <!-- FORGOT PASSWORD FORM -->
+    <form class="auth-form" id="form-forgot" onsubmit="event.preventDefault(); handleForgotSubmit();" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" id="auth-forgot-email" placeholder="your@email.com" required>
+      </div>
+      <button class="btn-auth-submit" type="submit" id="btn-forgot-send">SEND OTP</button>
+      <div class="auth-footer"><a onclick="showLoginForm()">Back to Login</a></div>
+    </form>
+
+    <!-- RESET PASSWORD FORM -->
+    <form class="auth-form" id="form-reset" onsubmit="event.preventDefault(); handleResetSubmit();" style="display:none">
+      <p style="font-family:var(--font-m);font-size:.6rem;color:var(--q-accent);text-transform:uppercase;margin-bottom:1rem;line-height:1.4">Enter the 6-digit OTP code sent to your email.</p>
+      <div class="form-group">
+        <label class="form-label">OTP Code</label>
+        <input class="form-input" type="text" id="auth-reset-otp" placeholder="123456" required maxlength="6" style="letter-spacing:5px;text-align:center;font-weight:bold">
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <div class="password-input-container">
+          <input class="form-input" type="password" id="auth-reset-pass" placeholder="Enter new password" required minlength="6">
+          <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('auth-reset-pass', this)" aria-label="Toggle Password Visibility">
+            <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+            <svg class="eye-icon-slash" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+          </button>
+        </div>
+      </div>
+      <button class="btn-auth-submit" type="submit" id="btn-reset-save">SAVE PASSWORD</button>
+      <div class="auth-footer"><a onclick="showLoginForm()">Back to Login</a></div>
+    </form>
   </div>
 </div>
 
+<!-- PROFILE & REGISTRATIONS MODAL -->
+<div class="auth-overlay" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" aria-describedby="profile-modal-desc" data-lenis-prevent>
+  <div class="auth-box" style="max-width: 600px;">
+    <button class="auth-close" onclick="closeProfileModal()" aria-label="Close Profile Modal">&times;</button>
+    <div class="auth-title" id="profile-modal-title">PLAYER PROFILE</div>
+    <div class="auth-subtitle" id="profile-modal-desc" style="margin-bottom: 1.5rem;">Manage your account details and sports registrations</div>
+    
+    <!-- Profile tabs -->
+    <div class="auth-tabs" style="margin-bottom: 1.5rem;">
+      <button class="auth-tab active" onclick="switchProfileTab('details')" id="p-tab-details" style="font-size: .85rem;">Account Details</button>
+      <button class="auth-tab" onclick="switchProfileTab('registrations')" id="p-tab-regs" style="font-size: .85rem;">My Registrations</button>
+      <div class="auth-tab-indicator" id="profile-tab-indicator" style="left:0; width: 50%;"></div>
+    </div>
+
+    <!-- TABS CONTENT: Details -->
+    <div class="profile-tab-content active" id="p-content-details">
+      <form id="profile-details-form" onsubmit="event.preventDefault(); saveUserProfile();">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Email Address (Primary)</label>
+          <input class="form-input" type="email" id="p-email" readonly style="opacity: 0.6; cursor: not-allowed; background: rgba(255,255,255,0.01);">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Account Provider</label>
+          <input class="form-input" type="text" id="p-provider" readonly style="opacity: 0.6; cursor: not-allowed; text-transform: uppercase; background: rgba(255,255,255,0.01);">
+        </div>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">Full Name *</label>
+          <input class="form-input" type="text" id="p-name" required placeholder="Enter your full name">
+        </div>
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label">Phone Number *</label>
+          <input class="form-input" type="tel" id="p-phone" required placeholder="+91 XXXXX XXXXX">
+        </div>
+        <button class="btn-auth-submit" type="submit" id="btn-profile-save">SAVE DETAILS</button>
+      </form>
+    </div>
+
+    <!-- TABS CONTENT: Registrations -->
+    <div class="profile-tab-content" id="p-content-registrations" style="display:none; text-align: left; max-height: 400px; overflow-y: auto; padding-right: 0.5rem;">
+      <div id="p-regs-list" style="display:flex; flex-direction:column; gap: 1rem;">
+        <!-- Dynamically filled by JS -->
+      </div>
+    </div>
+
+    <!-- SUB-VIEW: Add Sports to Registration -->
+    <div class="profile-tab-content" id="p-content-add-sports" style="display:none; text-align: left;">
+      <button onclick="backToRegsList()" style="background: transparent; border: none; color: var(--q-accent); font-family: var(--font-m); font-size: .65rem; cursor: pointer; margin-bottom: 1rem; display: flex; align-items: center; gap: .3rem; text-transform: uppercase;">← BACK TO REGISTRATIONS</button>
+      <div style="font-family: var(--font-m); font-size: .75rem; color: var(--q-gold); margin-bottom: 1rem;" id="p-add-sports-ref">Ref ID: QSR-XXXX</div>
+      <form id="p-add-sports-form" onsubmit="event.preventDefault(); saveRegistrationSports();">
+        <input type="hidden" id="p-add-sports-refid">
+        <label class="form-label" style="margin-bottom: .8rem; display: block;">Select Sports to Add (Existing choices cannot be removed) *</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.5rem;" id="p-sports-checkboxes">
+          <!-- Dynamically filled with checkboxes -->
+        </div>
+        
+        <!-- recaculated fee preview -->
+        <div class="fee-display" style="margin-bottom: 1.5rem; padding: 1rem;">
+          <div class="fee-row"><span class="fee-item">Total Sports Selected</span><span class="fee-val" id="p-add-sports-count">0</span></div>
+          <div class="fee-row"><span class="fee-item">Recalculated Fee</span><span class="fee-val" id="p-add-sports-fee" style="color:var(--q-accent)">₹0</span></div>
+        </div>
+
+        <button class="btn-auth-submit" type="submit" id="btn-add-sports-save">CONFIRM & SAVE SPORTS</button>
+      </form>
+    </div>
+
+  </div>
+</div>
 
 <!-- EXTERNAL LIBRARIES -->
 <!-- GSAP + ScrollTrigger (needed by cinematic.js for animations) -->

@@ -69,8 +69,21 @@ function simulateAPI(endpoint, method, body) {
     // AUTH LOGIN
     else if (endpoint==='/auth/login' && method==='POST') {
       const {email,password} = body;
-      const user = _store.users.find(u=>u.email===email?.toLowerCase()&&u.password===password);
+      const user = _store.users.find(u=>u.email===email?.toLowerCase());
       if(!user) return resolve({success:false,message:'Invalid email or password'});
+      
+      if(user.password === null && user.provider === 'google') {
+        user.resetToken = '123456';
+        user.resetTokenExpires = Date.now() + 15 * 60 * 1000;
+        return resolve({
+          success: false,
+          code: 'PASSWORD_NOT_SET',
+          message: 'This account was registered via Google. An OTP (123456) has been sent to your email to set a login password.'
+        });
+      }
+      
+      if(user.password !== password) return resolve({success:false,message:'Invalid email or password'});
+      
       user.token = 'demo_'+btoa(email+Date.now());
       resolve({success:true,token:user.token,user:{id:user.id,name:user.name,email:user.email,phone:user.phone,provider:user.provider}});
     }
@@ -109,6 +122,42 @@ function simulateAPI(endpoint, method, body) {
       const reg = _store.registrations.find(r=>r.refId===refId.toUpperCase());
       if(reg) reg.status='payment_submitted';
       resolve({success:true,paymentId,status:'pending_verification',message:'Payment details submitted! Verification in 24-48 hours.'});
+    }
+    // FORGOT PASSWORD
+    else if (endpoint==='/auth/forgot-password' && method==='POST') {
+      const {email} = body;
+      const user = _store.users.find(u=>u.email===email?.toLowerCase());
+      if(!user) return resolve({success:true,message:'If the email exists, an OTP verification code has been sent.'});
+      user.resetToken = '123456';
+      user.resetTokenExpires = Date.now() + 15 * 60 * 1000;
+      resolve({success:true,message:'An OTP verification code (123456) has been sent to your email.'});
+    }
+    // RESET PASSWORD
+    else if (endpoint==='/auth/reset-password' && method==='POST') {
+      const {email,otp,password} = body;
+      const user = _store.users.find(u=>u.email===email?.toLowerCase());
+      if(!user) return resolve({success:false,errors:['User not found']});
+      if(!user.resetToken || user.resetToken !== otp || Date.now() > user.resetTokenExpires) {
+        return resolve({success:false,errors:['Invalid or expired verification code']});
+      }
+      user.password = password;
+      user.resetToken = null;
+      user.resetTokenExpires = null;
+      resolve({success:true,message:'Password updated successfully! You can now log in.'});
+    }
+    // REGISTRATION EDIT
+    else if (endpoint.startsWith('/registration/') && endpoint.endsWith('/edit') && method==='PATCH') {
+      const parts = endpoint.split('/');
+      const refId = parts[2].toUpperCase();
+      const { sports } = body;
+      const reg = _store.registrations.find(r=>r.refId===refId);
+      if(!reg) return resolve({success:false,message:'Registration not found'});
+      reg.sports = sports;
+      const sportFee = sports.length * 800;
+      const accomFee = reg.fees.accomFee;
+      reg.fees.sportFee = sportFee;
+      reg.fees.total = sportFee + accomFee;
+      resolve({success:true,registration:reg,message:'Sports updated successfully!'});
     }
     else resolve({ success:false, message:'Unknown endpoint' });
   }, 800));

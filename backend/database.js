@@ -21,7 +21,9 @@ db.exec(`
     googleId TEXT,
     token TEXT UNIQUE,
     provider TEXT NOT NULL,
-    createdAt TEXT NOT NULL
+    createdAt TEXT NOT NULL,
+    resetToken TEXT,
+    resetTokenExpires INTEGER
   );
 
   CREATE TABLE IF NOT EXISTS registrations (
@@ -86,7 +88,20 @@ db.exec(`
     password TEXT NOT NULL,
     role TEXT NOT NULL
   );
+
+  CREATE INDEX IF NOT EXISTS idx_registrations_user_id ON registrations(userId);
+  CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(userId);
+  CREATE INDEX IF NOT EXISTS idx_payments_ref_id ON payments(refId);
+  CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations(status);
 `);
+
+// Ensure reset columns exist for existing databases
+try {
+  db.exec('ALTER TABLE users ADD COLUMN resetToken TEXT');
+} catch (e) {}
+try {
+  db.exec('ALTER TABLE users ADD COLUMN resetTokenExpires INTEGER');
+} catch (e) {}
 
 // Seed default admin
 const adminUsername = process.env.ADMIN_USERNAME || 'admin';

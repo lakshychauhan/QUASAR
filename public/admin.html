@@ -216,6 +216,62 @@ tr:hover td{background:rgba(0,229,255,.03)}
   </div>
 </div>
 
+<!-- EDIT REGISTRATION MODAL -->
+<div id="edit-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(5,5,8,.9);align-items:center;justify-content:center">
+  <div style="background:var(--card);border:1px solid var(--accent);padding:2rem;width:100%;max-width:540px;position:relative;max-height:90vh;overflow-y:auto">
+    <span class="section-title" style="margin-bottom:1.5rem;display:block">Edit <span>Registration</span></span>
+    <button onclick="closeEditModal()" style="position:absolute;top:1.5rem;right:1.5rem;background:transparent;border:none;color:rgba(255,255,255,.5);font-size:1.5rem;cursor:pointer">&times;</button>
+    <form id="edit-form" onsubmit="event.preventDefault(); saveRegistrationEdit();">
+      <input type="hidden" id="e-refid">
+      
+      <label class="lbl">Full Name</label>
+      <input class="inp" type="text" id="e-name" required>
+      
+      <label class="lbl">College ID</label>
+      <input class="inp" type="text" id="e-collegeId" required>
+      
+      <label class="lbl">College</label>
+      <input class="inp" type="text" id="e-college" required>
+      
+      <label class="lbl">Year of Study</label>
+      <select class="inp" id="e-year" style="background:#0a0a14">
+        <option>1st Year</option>
+        <option>2nd Year</option>
+        <option>3rd Year</option>
+        <option>4th Year</option>
+        <option>5th Year</option>
+        <option>Post Graduate</option>
+      </select>
+      
+      <label class="lbl">Email Address</label>
+      <input class="inp" type="email" id="e-email" required>
+      
+      <label class="lbl">Phone Number</label>
+      <input class="inp" type="text" id="e-phone" required>
+      
+      <label class="lbl" style="margin-bottom:.8rem">Select Sports</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.2rem" id="e-sports-checkboxes">
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Cricket"> Cricket</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Football"> Football</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Volleyball"> Volleyball</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Basketball"> Basketball</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Kabaddi"> Kabaddi</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Badminton"> Badminton</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Athletics"> Athletics</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Table Tennis"> Table Tennis</label>
+      </div>
+
+      <label class="lbl">Accommodation Required?</label>
+      <select class="inp" id="e-accommodation" style="background:#0a0a14;margin-bottom:1.5rem">
+        <option value="yes">Yes (₹500)</option>
+        <option value="no">No</option>
+      </select>
+
+      <button class="btn-login" type="submit" id="btn-edit-save">SAVE CHANGES</button>
+    </form>
+  </div>
+</div>
+
 <div class="toast-c" id="toast-c"></div>
 
 <script>
@@ -336,6 +392,7 @@ function renderRegs() {
         <div class="actions">
           ${r.status!=='confirmed'?`<button class="btn-confirm" onclick="updateStatus('${r.refId}','confirmed')">✓ Confirm</button>`:''}
           ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" onclick="updateStatus('${r.refId}','pending_payment')">↩ Pending</button>`:''}
+          <button class="btn-confirm" style="color:var(--accent);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.05)" onclick="openEditModal('${r.refId}')">✎ Edit</button>
           <button class="btn-del" onclick="deleteReg('${r.refId}')">✕ Del</button>
         </div>
       </td>
@@ -374,6 +431,91 @@ async function deleteReg(refId) {
       toast(`${refId} deleted`, 's');
     }
   } catch(e) { toast('Delete failed','e'); }
+}
+
+// ── EDIT REGISTRATION ─────────────────────────────────────
+function openEditModal(refId) {
+  const r = regs.find(reg => reg.refId === refId);
+  if (!r) { toast('Registration not found', 'e'); return; }
+
+  document.getElementById('e-refid').value = r.refId;
+  document.getElementById('e-name').value = r.name;
+  document.getElementById('e-collegeId').value = r.collegeId;
+  document.getElementById('e-college').value = r.college;
+  
+  // Format year options
+  const yearOptions = ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year", "Post Graduate"];
+  const yearSelect = document.getElementById('e-year');
+  if (yearOptions.includes(r.year)) {
+    yearSelect.value = r.year;
+  } else {
+    yearSelect.value = r.year + " Year"; 
+  }
+
+  document.getElementById('e-email').value = r.email;
+  document.getElementById('e-phone').value = r.phone;
+
+  // Set sports checkboxes
+  const checkboxes = document.querySelectorAll('#e-sports-checkboxes input');
+  checkboxes.forEach(cb => {
+    cb.checked = r.sports.includes(cb.value);
+  });
+
+  // Set accommodation
+  document.getElementById('e-accommodation').value = r.accommodation ? 'yes' : 'no';
+
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  document.getElementById('edit-modal').style.display = 'none';
+}
+
+async function saveRegistrationEdit() {
+  const refId = document.getElementById('e-refid').value;
+  const name = document.getElementById('e-name').value.trim();
+  const collegeId = document.getElementById('e-collegeId').value.trim();
+  const college = document.getElementById('e-college').value.trim();
+  const year = document.getElementById('e-year').value;
+  const email = document.getElementById('e-email').value.trim();
+  const phone = document.getElementById('e-phone').value.trim();
+
+  const sports = [...document.querySelectorAll('#e-sports-checkboxes input:checked')].map(cb => cb.value);
+  const accommodation = document.getElementById('e-accommodation').value;
+
+  if (sports.length === 0) {
+    toast('Select at least one sport', 'e');
+    return;
+  }
+
+  const btn = document.getElementById('btn-edit-save');
+  btn.textContent = 'SAVING...'; btn.disabled = true;
+
+  try {
+    const r = await fetch(`${API}/registration/${refId}/edit`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-token': TOKEN
+      },
+      body: JSON.stringify({
+        name, collegeId, college, year, email, phone, sports, accommodation
+      })
+    });
+    const d = await r.json();
+    btn.textContent = 'SAVE CHANGES'; btn.disabled = false;
+
+    if (d.success) {
+      toast('Registration updated successfully!', 's');
+      closeEditModal();
+      loadAll(); // Reload everything to refresh UI tables and stats
+    } else {
+      (d.errors || [d.message || 'Failed to update']).forEach(e => toast(e, 'e'));
+    }
+  } catch (err) {
+    btn.textContent = 'SAVE CHANGES'; btn.disabled = false;
+    toast('Failed to save changes: ' + err.message, 'e');
+  }
 }
 
 // ── PAYMENTS ──────────────────────────────────────────────
