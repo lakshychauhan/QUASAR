@@ -15,11 +15,12 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    email TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL COLLATE NOCASE,
     phone TEXT,
     password TEXT,
     googleId TEXT,
     token TEXT UNIQUE,
+    tokenExpiresAt INTEGER,
     provider TEXT NOT NULL,
     createdAt TEXT NOT NULL,
     resetToken TEXT,
@@ -34,7 +35,7 @@ db.exec(`
     collegeId TEXT NOT NULL,
     college TEXT NOT NULL,
     year INTEGER NOT NULL,
-    email TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL COLLATE NOCASE,
     phone TEXT NOT NULL,
     sports TEXT NOT NULL, -- JSON array of strings
     accommodation INTEGER NOT NULL, -- 0 or 1
@@ -95,13 +96,15 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations(status);
 `);
 
-// Ensure reset columns exist for existing databases
-try {
-  db.exec('ALTER TABLE users ADD COLUMN resetToken TEXT');
-} catch (e) {}
-try {
-  db.exec('ALTER TABLE users ADD COLUMN resetTokenExpires INTEGER');
-} catch (e) {}
+// Ensure columns exist for existing databases (migrations)
+const migrations = [
+  'ALTER TABLE users ADD COLUMN resetToken TEXT',
+  'ALTER TABLE users ADD COLUMN resetTokenExpires INTEGER',
+  'ALTER TABLE users ADD COLUMN tokenExpiresAt INTEGER'
+];
+migrations.forEach(sql => {
+  try { db.exec(sql); } catch (e) { /* column already exists */ }
+});
 
 // Seed default admin
 const adminUsername = process.env.ADMIN_USERNAME || 'admin';
@@ -111,9 +114,9 @@ const hashedPassword = bcrypt.hashSync(adminPassword, 10);
 db.prepare(`
   INSERT INTO admins (username, password, role) 
   VALUES (?, ?, ?)
-  ON CONFLICT(username) DO UPDATE SET password = excluded.password
+  ON CONFLICT(username) DO NOTHING
 `).run(adminUsername, hashedPassword, 'superadmin');
 
-logger.info(`[Database] Seeding/Updating admin: ${adminUsername}`, { username: adminUsername });
+logger.info(`[Database] Seeded admin: ${adminUsername} (if not already existing)`, { username: adminUsername });
 
 module.exports = db;

@@ -14,6 +14,21 @@ node_modules/
 
 # Logs
 *.log
+backend/logs/
 
 # User uploads (payment screenshots — never commit)
 uploads/
+backend/uploads/
+
+# Database files (contain user data — never commit)
+*.db
+*.db-wal
+*.db-shm
+
+# Debug/utility scripts (not part of the application)
+*.py
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

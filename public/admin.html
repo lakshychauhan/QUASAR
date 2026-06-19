@@ -377,23 +377,23 @@ function renderRegs() {
     else if(r.status==='payment_rejected') { badgeClass=''; badgeLabel='Pay Rejected'; }
     return `
     <tr>
-      <td><span class="refid">${r.refId}</span></td>
+      <td><span class="refid">${esc(r.refId)}</span></td>
       <td><strong>${esc(r.name)}</strong><br><span style="font-size:.75rem;color:rgba(255,255,255,.4)">${esc(r.collegeId)}</span></td>
       <td>${esc(r.college)}</td>
       <td>${r.year}</td>
       <td style="font-size:.8rem">${esc(r.email)}</td>
       <td style="font-size:.8rem">${esc(r.phone)}</td>
-      <td style="font-size:.8rem">${r.sports.join(' · ')}</td>
+      <td style="font-size:.8rem">${r.sports.map(s => esc(s)).join(' · ')}</td>
       <td>${r.accommodation?'<span style="color:var(--green)">Yes</span>':'No'}</td>
       <td style="color:var(--accent);font-family:var(--font-m)">₹${r.fees.total.toLocaleString('en-IN')}</td>
       <td><span class="badge ${badgeClass}" style="${r.status==='payment_rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
       <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(r.registeredAt).toLocaleDateString('en-IN')}</td>
       <td>
         <div class="actions">
-          ${r.status!=='confirmed'?`<button class="btn-confirm" onclick="updateStatus('${r.refId}','confirmed')">✓ Confirm</button>`:''}
-          ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" onclick="updateStatus('${r.refId}','pending_payment')">↩ Pending</button>`:''}
-          <button class="btn-confirm" style="color:var(--accent);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.05)" onclick="openEditModal('${r.refId}')">✎ Edit</button>
-          <button class="btn-del" onclick="deleteReg('${r.refId}')">✕ Del</button>
+          ${r.status!=='confirmed'?`<button class="btn-confirm" onclick="updateStatus('${esc(r.refId)}','confirmed')">✓ Confirm</button>`:''}
+          ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" onclick="updateStatus('${esc(r.refId)}','pending_payment')">↩ Pending</button>`:''}
+          <button class="btn-confirm" style="color:var(--accent);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.05)" onclick="openEditModal('${esc(r.refId)}')">✎ Edit</button>
+          <button class="btn-del" onclick="deleteReg('${esc(r.refId)}')">✕ Del</button>
         </div>
       </td>
     </tr>`;
@@ -553,24 +553,24 @@ function renderPays() {
 
     return `
     <tr>
-      <td><span class="refid">${p.refId}</span></td>
+      <td><span class="refid">${esc(p.refId)}</span></td>
       <td><strong>${name}</strong></td>
       <td style="font-family:var(--font-m);font-size:.75rem;color:var(--gold)">${esc(p.utr)}</td>
       <td style="color:var(--accent);font-family:var(--font-m)">₹${Number(p.amount).toLocaleString('en-IN')}</td>
       <td style="font-size:.8rem">${esc(p.mode)}</td>
-      <td style="font-size:.8rem">${p.paymentDate || '—'}</td>
+      <td style="font-size:.8rem">${esc(p.paymentDate) || '—'}</td>
       <td>${p.screenshotData && p.screenshotData !== '[screenshot attached]' ?
-        `<button class="btn-confirm" onclick="viewScreenshot('${p.refId}')">👁 View</button>` :
+        `<button class="btn-confirm" onclick="viewScreenshot('${esc(p.refId)}')">👁 View</button>` :
         (p.screenshotData === '[screenshot attached]' ?
-          `<button class="btn-confirm" onclick="loadScreenshot('${p.refId}')">📷 Load</button>` : '—')
+          `<button class="btn-confirm" onclick="loadScreenshot('${esc(p.refId)}')">📷 Load</button>` : '—')
       }</td>
       <td><span class="badge ${badgeClass}" style="${p.status==='rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
       <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${p.submittedAt ? new Date(p.submittedAt).toLocaleDateString('en-IN') : '—'}</td>
       <td>
         <div class="actions">
-          ${p.status !== 'verified' ? `<button class="btn-confirm" onclick="verifyPayment('${p.refId}','verified')">✓ Verify</button>` : ''}
-          ${p.status !== 'rejected' ? `<button class="btn-del" onclick="verifyPayment('${p.refId}','rejected')">✕ Reject</button>` : ''}
-          ${p.status === 'rejected' ? `<button class="btn-confirm" onclick="verifyPayment('${p.refId}','verified')">✓ Verify</button>` : ''}
+          ${p.status !== 'verified' ? `<button class="btn-confirm" onclick="verifyPayment('${esc(p.refId)}','verified')">✓ Verify</button>` : ''}
+          ${p.status !== 'rejected' ? `<button class="btn-del" onclick="verifyPayment('${esc(p.refId)}','rejected')">✕ Reject</button>` : ''}
+          ${p.status === 'rejected' ? `<button class="btn-confirm" onclick="verifyPayment('${esc(p.refId)}','verified')">✓ Verify</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -644,18 +644,25 @@ function renderCons() {
   }
   tbody.innerHTML = filtered.map(c => `
     <tr>
-      <td><span class="refid" style="color:var(--purple)">${c.ticketId}</span></td>
+      <td><span class="refid" style="color:var(--purple)">${esc(c.ticketId)}</span></td>
       <td><strong>${esc(c.name)}</strong></td>
       <td style="font-size:.8rem">${esc(c.email)}</td>
       <td style="font-size:.8rem;color:var(--accent)">${esc(c.queryType)}</td>
       <td style="font-size:.85rem;max-width:300px">${esc(c.message)}</td>
-      <td><span class="badge ${c.status==='open'?'badge-pending':'badge-confirmed'}">${c.status}</span></td>
+      <td><span class="badge ${c.status==='open'?'badge-pending':'badge-confirmed'}">${esc(c.status)}</span></td>
       <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(c.submittedAt).toLocaleDateString('en-IN')}</td>
     </tr>`).join('');
 }
 
 // ── HELPERS ───────────────────────────────────────────────
-function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
 function toast(msg, type='s') {
   const c = document.getElementById('toast-c');

@@ -64,7 +64,37 @@ async function pushToSheets(payload) {
 
 const app = express();
 
+// ─────────────────────────────────────────────
+//  PRODUCTION HTTPS ENFORCEMENT
+// ─────────────────────────────────────────────
+const isProd = process.env.NODE_ENV === 'production';
+
+// Trust the first proxy (Nginx, Caddy, cloud load balancer) so that
+// req.ip, req.protocol, and req.secure reflect the real client connection
+// instead of the proxy-to-app hop.
+if (isProd) {
+  app.set('trust proxy', 1);
+}
+
+// Redirect HTTP → HTTPS in production.
+// The reverse proxy sets X-Forwarded-Proto to tell Express whether the
+// original client request was HTTP or HTTPS.
+app.use((req, res, next) => {
+  if (isProd && req.headers['x-forwarded-proto'] !== 'https') {
+    return res.redirect(301, `https://${req.hostname}${req.originalUrl}`);
+  }
+  next();
+});
+
 app.use(helmet({
+  // HSTS: tell browsers to ONLY use HTTPS for the next 1 year
+  // includeSubDomains ensures subdomains are also covered
+  // preload allows inclusion in browser HSTS preload lists
+  hsts: isProd ? {
+    maxAge: 365 * 24 * 60 * 60, // 1 year in seconds
+    includeSubDomains: true,
+    preload: true
+  } : false,
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
@@ -74,7 +104,9 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
       imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://images.unsplash.com", "https://*.unsplash.com"],
       frameSrc: ["'self'", "https://accounts.google.com"],
-      connectSrc: ["'self'", "https://accounts.google.com"]
+      connectSrc: ["'self'", "https://accounts.google.com"],
+      // In production, block mixed content (HTTP resources on HTTPS pages)
+      ...(isProd ? { upgradeInsecureRequests: [] } : {})
     }
   }
 }));
@@ -155,11 +187,100 @@ const rateLimit = require('express-rate-limit');
 // Strict: auth endpoints (brute-force protection)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,                  // 100 attempts per window (increased for testing)
+  max: 10,                   // 10 attempts per IP per window
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many attempts. Please try again after 15 minutes.' }
+  message: { success: false, message: 'Too many attempts from this IP. Please try again after 15 minutes.' }
 });
+
+// ── Per-Account Login Lockout ──
+// Tracks consecutive failed login attempts per email address/username.
+// After MAX_FAILED_ATTEMPTS consecutive failures, the account is
+// locked for LOCKOUT_DURATION_MS. Resets on successful login.
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+const loginAttempts = new Map(); // email → { count, lockedUntil }
+const adminAttempts = new Map(); // username → { count, lockedUntil }
+
+function recordFailedLogin(email) {
+  const key = email.toLowerCase().trim();
+  const entry = loginAttempts.get(key) || { count: 0, lockedUntil: 0 };
+  entry.count += 1;
+  if (entry.count >= MAX_FAILED_ATTEMPTS) {
+    entry.lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
+  }
+  loginAttempts.set(key, entry);
+  return entry;
+}
+
+function clearFailedLogins(email) {
+  loginAttempts.delete(email.toLowerCase().trim());
+}
+
+function getAccountLockStatus(email) {
+  const key = email.toLowerCase().trim();
+  const entry = loginAttempts.get(key);
+  if (!entry) return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
+  // If lock has expired, clear it
+  if (entry.lockedUntil && Date.now() > entry.lockedUntil) {
+    loginAttempts.delete(key);
+    return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
+  }
+  if (entry.count >= MAX_FAILED_ATTEMPTS) {
+    const remainingMs = entry.lockedUntil - Date.now();
+    const remainingMin = Math.ceil(remainingMs / 60000);
+    return { locked: true, remainingMin };
+  }
+  return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS - entry.count };
+}
+
+function recordFailedAdminLogin(username) {
+  const key = username.toLowerCase().trim();
+  const entry = adminAttempts.get(key) || { count: 0, lockedUntil: 0 };
+  entry.count += 1;
+  if (entry.count >= MAX_FAILED_ATTEMPTS) {
+    entry.lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
+  }
+  adminAttempts.set(key, entry);
+  return entry;
+}
+
+function clearFailedAdminLogins(username) {
+  adminAttempts.delete(username.toLowerCase().trim());
+}
+
+function getAdminLockStatus(username) {
+  const key = username.toLowerCase().trim();
+  const entry = adminAttempts.get(key);
+  if (!entry) return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
+  // If lock has expired, clear it
+  if (entry.lockedUntil && Date.now() > entry.lockedUntil) {
+    adminAttempts.delete(key);
+    return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
+  }
+  if (entry.count >= MAX_FAILED_ATTEMPTS) {
+    const remainingMs = entry.lockedUntil - Date.now();
+    const remainingMin = Math.ceil(remainingMs / 60000);
+    return { locked: true, remainingMin };
+  }
+  return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS - entry.count };
+}
+
+// Periodically clean up stale entries to prevent memory leaks
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of loginAttempts) {
+    // Remove entries that are either not locked or have expired locks
+    if (!entry.lockedUntil || now > entry.lockedUntil) {
+      loginAttempts.delete(key);
+    }
+  }
+  for (const [key, entry] of adminAttempts) {
+    if (!entry.lockedUntil || now > entry.lockedUntil) {
+      adminAttempts.delete(key);
+    }
+  }
+}, 60 * 60 * 1000); // Cleanup every hour
 
 // Moderate: form submissions (spam protection)
 const submitLimiter = rateLimit({
@@ -208,8 +329,13 @@ function generateRefId() {
   return 'QSR-' + Math.random().toString(36).toUpperCase().substr(2, 8);
 }
 
+// Session token TTL: 7 days (in milliseconds)
+const USER_TOKEN_TTL = 7 * 24 * 60 * 60 * 1000;
+
 function generateUserToken() {
-  return crypto.randomBytes(32).toString('hex');
+  const token = crypto.randomBytes(32).toString('hex');
+  const expiresAt = Date.now() + USER_TOKEN_TTL;
+  return { token, expiresAt };
 }
 
 function calcFee(sports, accommodation) {
@@ -291,7 +417,35 @@ function userAuth(req, res, next) {
   const user = db.prepare('SELECT * FROM users WHERE token = ?').get(token);
   if (!user) return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
   
+  // Check if the session token has expired
+  if (user.tokenExpiresAt && Date.now() > user.tokenExpiresAt) {
+    // Clear the expired token from the database
+    db.prepare('UPDATE users SET token = NULL, tokenExpiresAt = NULL WHERE id = ?').run(user.id);
+    return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
+  }
+  
   req.user = user;
+  next();
+}
+
+// ─────────────────────────────────────────────
+//  ADMIN AUTH MIDDLEWARE
+// ─────────────────────────────────────────────
+function adminAuth(req, res, next) {
+  const token = req.headers['x-admin-token'];
+  if (!token) return res.status(401).json({ success: false, message: 'Unauthorized — no token provided' });
+
+  const session = db.prepare('SELECT * FROM admin_sessions WHERE token = ?').get(token);
+  if (!session) return res.status(401).json({ success: false, message: 'Invalid token — please login again' });
+
+  // Check expiry
+  if (Date.now() > session.expiresAt) {
+    // Remove expired session
+    db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+    return res.status(401).json({ success: false, message: 'Session expired — please login again' });
+  }
+
+  req.admin = { username: session.username, role: session.role };
   next();
 }
 
@@ -328,7 +482,7 @@ app.post('/api/auth/signup', authLimiter, validate(signupSchema), async (req, re
   });
 
   const hashedPassword = await bcrypt.hash(password, 10);
-  const token = generateUserToken(email);
+  const { token, expiresAt: tokenExpiresAt } = generateUserToken();
   const user = {
     id: uuidv4(),
     name: name.trim(),
@@ -336,14 +490,15 @@ app.post('/api/auth/signup', authLimiter, validate(signupSchema), async (req, re
     phone: phone.trim(),
     password: hashedPassword,
     token,
+    tokenExpiresAt,
     provider: 'email',
     createdAt: new Date().toISOString()
   };
 
   db.prepare(`
-    INSERT INTO users (id, name, email, phone, password, token, provider, createdAt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(user.id, user.name, user.email, user.phone, user.password, user.token, user.provider, user.createdAt);
+    INSERT INTO users (id, name, email, phone, password, token, tokenExpiresAt, provider, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(user.id, user.name, user.email, user.phone, user.password, user.token, user.tokenExpiresAt, user.provider, user.createdAt);
 
   // Send welcome email (async, non-blocking)
   emailService.sendWelcomeEmail(user);
@@ -359,6 +514,15 @@ app.post('/api/auth/signup', authLimiter, validate(signupSchema), async (req, re
 // POST /api/auth/login — Authenticate user
 app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
+
+  // Check if this account is currently locked out
+  const lockStatus = getAccountLockStatus(email);
+  if (lockStatus.locked) {
+    return res.status(429).json({
+      success: false,
+      message: `Account temporarily locked due to too many failed attempts. Try again in ${lockStatus.remainingMin} minute(s).`
+    });
+  }
 
   const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
   
@@ -386,12 +550,33 @@ app.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, res)
   }
 
   if (!user || !user.password || !await bcrypt.compare(password, user.password)) {
-    return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    // Record the failed attempt (even if user doesn't exist — prevents email enumeration timing)
+    const entry = recordFailedLogin(email);
+    const attemptsLeft = MAX_FAILED_ATTEMPTS - entry.count;
+
+    if (attemptsLeft <= 0) {
+      const remainingMin = Math.ceil(LOCKOUT_DURATION_MS / 60000);
+      logger.warn(`[Auth] Account locked due to too many failed attempts: ${email}`, { email });
+      return res.status(429).json({
+        success: false,
+        message: `Account temporarily locked due to too many failed attempts. Try again in ${remainingMin} minutes.`
+      });
+    }
+
+    return res.status(401).json({
+      success: false,
+      message: attemptsLeft <= 3
+        ? `Invalid email or password. ${attemptsLeft} attempt(s) remaining before temporary lockout.`
+        : 'Invalid email or password'
+    });
   }
 
-  // Refresh token
-  const token = generateUserToken(email);
-  db.prepare('UPDATE users SET token = ? WHERE id = ?').run(token, user.id);
+  // Login successful — clear any failed attempt tracking
+  clearFailedLogins(email);
+
+  // Refresh token with new expiry
+  const { token, expiresAt: tokenExpiresAt } = generateUserToken();
+  db.prepare('UPDATE users SET token = ?, tokenExpiresAt = ? WHERE id = ?').run(token, tokenExpiresAt, user.id);
 
   res.json({
     success: true,
@@ -438,13 +623,13 @@ app.post('/api/auth/google', async (req, res) => {
 
   if (user) {
     // Existing user — update token
-    const token = generateUserToken(verifiedEmail);
-    db.prepare('UPDATE users SET token = ?, googleId = ? WHERE id = ?').run(token, verifiedGoogleId, user.id);
+    const { token, expiresAt: tokenExpiresAt } = generateUserToken();
+    db.prepare('UPDATE users SET token = ?, tokenExpiresAt = ?, googleId = ? WHERE id = ?').run(token, tokenExpiresAt, verifiedGoogleId, user.id);
     user.token = token;
     user.googleId = verifiedGoogleId;
   } else {
     // New user via Google
-    const token = generateUserToken(verifiedEmail);
+    const { token, expiresAt: tokenExpiresAt } = generateUserToken();
     user = {
       id: uuidv4(),
       name: verifiedName.trim(),
@@ -453,13 +638,14 @@ app.post('/api/auth/google', async (req, res) => {
       password: null,
       googleId: verifiedGoogleId,
       token,
+      tokenExpiresAt,
       provider: 'google',
       createdAt: new Date().toISOString()
     };
     db.prepare(`
-      INSERT INTO users (id, name, email, phone, password, googleId, token, provider, createdAt)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(user.id, user.name, user.email, user.phone, user.password, user.googleId, user.token, user.provider, user.createdAt);
+      INSERT INTO users (id, name, email, phone, password, googleId, token, tokenExpiresAt, provider, createdAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(user.id, user.name, user.email, user.phone, user.password, user.googleId, user.token, user.tokenExpiresAt, user.provider, user.createdAt);
   }
 
   res.json({
@@ -679,7 +865,11 @@ app.get('/api/registrations', adminAuth, (req, res) => {
   const sport = req.query.sport;
   let rows;
   if (sport) {
-    rows = db.prepare('SELECT * FROM registrations WHERE sports LIKE ?').all(`%"${sport}"%`);
+    const matchedSport = ALLOWED_SPORTS.find(s => s.toLowerCase() === sport.toLowerCase());
+    if (!matchedSport) {
+      return res.status(400).json({ success: false, message: 'Invalid sport filter parameter' });
+    }
+    rows = db.prepare('SELECT * FROM registrations WHERE sports LIKE ?').all(`%"${matchedSport}"%`);
   } else {
     rows = db.prepare('SELECT * FROM registrations').all();
   }
@@ -1109,13 +1299,22 @@ app.get('/api/payment/:refId/screenshot', adminAuth, (req, res) => {
     return res.status(404).json({ success: false, message: 'Screenshot not found' });
   }
 
+  // Resolve paths to verify bounds and prevent directory traversal / arbitrary file read
+  const resolvedPath = path.resolve(payment.screenshotPath);
+  const resolvedUploadsDir = path.resolve(UPLOADS_DIR);
+
+  if (!resolvedPath.startsWith(resolvedUploadsDir + path.sep)) {
+    logger.warn(`[Security] Path traversal attempt detected on payment refId: ${req.params.refId}. Path: ${payment.screenshotPath}`);
+    return res.status(403).json({ success: false, message: 'Access denied: invalid file path' });
+  }
+
   // Read file from disk and send as image
   try {
-    if (!fs.existsSync(payment.screenshotPath)) {
+    if (!fs.existsSync(resolvedPath)) {
       return res.status(404).json({ success: false, message: 'Screenshot file missing from disk' });
     }
-    const ext = path.extname(payment.screenshotPath).slice(1) || 'png';
-    const imageBuffer = fs.readFileSync(payment.screenshotPath);
+    const ext = path.extname(resolvedPath).slice(1) || 'png';
+    const imageBuffer = fs.readFileSync(resolvedPath);
     const base64 = `data:image/${ext};base64,${imageBuffer.toString('base64')}`;
     res.json({ success: true, screenshotData: base64 });
   } catch (err) {
@@ -1256,10 +1455,40 @@ const ADMIN_SESSION_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
 app.post('/api/admin/login', authLimiter, (req, res) => {
   const { username, password } = req.body;
+
+  // Check if admin account is currently locked out
+  const lockStatus = getAdminLockStatus(username);
+  if (lockStatus.locked) {
+    return res.status(429).json({
+      success: false,
+      message: `Account temporarily locked due to too many failed attempts. Try again in ${lockStatus.remainingMin} minute(s).`
+    });
+  }
+
   const admin = db.prepare('SELECT * FROM admins WHERE username = ?').get(username);
   if (!admin || !bcrypt.compareSync(password, admin.password)) {
-    return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    const entry = recordFailedAdminLogin(username);
+    const attemptsLeft = MAX_FAILED_ATTEMPTS - entry.count;
+
+    if (attemptsLeft <= 0) {
+      const remainingMin = Math.ceil(LOCKOUT_DURATION_MS / 60000);
+      logger.warn(`[Admin Auth] Account locked due to too many failed attempts: ${username}`, { username });
+      return res.status(429).json({
+        success: false,
+        message: `Account temporarily locked due to too many failed attempts. Try again in ${remainingMin} minutes.`
+      });
+    }
+
+    return res.status(401).json({
+      success: false,
+      message: attemptsLeft <= 3
+        ? `Invalid credentials. ${attemptsLeft} attempt(s) remaining before temporary lockout.`
+        : 'Invalid credentials'
+    });
   }
+
+  // Login successful — clear failed attempts tracker
+  clearFailedAdminLogins(username);
 
   // Generate a secure token and store it in the session store
   const token = uuidv4();
@@ -1279,25 +1508,6 @@ app.post('/api/admin/logout', (req, res) => {
   db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
   res.json({ success: true, message: 'Logged out successfully' });
 });
-
-// Middleware — verify admin token against session store
-function adminAuth(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (!token) return res.status(401).json({ success: false, message: 'Unauthorized — no token provided' });
-
-  const session = db.prepare('SELECT * FROM admin_sessions WHERE token = ?').get(token);
-  if (!session) return res.status(401).json({ success: false, message: 'Invalid token — please login again' });
-
-  // Check expiry
-  if (Date.now() > session.expiresAt) {
-    // Remove expired session
-    db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
-    return res.status(401).json({ success: false, message: 'Session expired — please login again' });
-  }
-
-  req.admin = { username: session.username, role: session.role };
-  next();
-}
 
 // ─────────────────────────────────────────────
 //  SERVE FRONTEND
@@ -1322,7 +1532,7 @@ app.use((err, req, res, next) => {
     ip: req.ip
   });
 
-  const isProd = process.env.NODE_ENV === 'production';
+
 
   // Handle Multer errors specially
   if (err instanceof multer.MulterError || err.message === 'Only image files are allowed!') {

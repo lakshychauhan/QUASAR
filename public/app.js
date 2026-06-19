@@ -1289,7 +1289,7 @@ function renderUserRegistrations() {
     
     // Check if sports can be edited (only if status is pending_payment or payment_rejected)
     const canEdit = (r.status !== 'confirmed' && r.status !== 'payment_submitted');
-    const editBtn = canEdit ? `<button class="btn-profile-edit" onclick="openAddSports('${r.refId}')" style="margin-top:.5rem;width:100%">Add Sports</button>` : '';
+    const editBtn = canEdit ? `<button class="btn-profile-edit" onclick="openAddSports('${esc(r.refId)}')" style="margin-top:.5rem;width:100%">Add Sports</button>` : '';
 
     return `
       <div class="p-reg-card">
