@@ -10,7 +10,7 @@
 <meta property="og:title" content="QUASAR 2026 • BKBIET Pilani Sports Fest">
 <meta property="og:description" content="The Annual Inter-College Sports Extravaganza. 8 Sports, 4 Days. October 4-7, 2026.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/hero-bg.png">
+<meta property="og:image" content="/hero-bg.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="QUASAR 2026 • BKBIET Pilani Sports Fest">
 <meta name="twitter:description" content="Annual Inter-College Sports Extravaganza at BKBIET Pilani. Register now!">
@@ -28,6 +28,7 @@
 </script>
 </head>
 <body>
+<div id="top-loading-bar"></div>
 
 <!-- POST-PROCESSING LAYERS -->
 <canvas id="film-grain-canvas"></canvas>
@@ -37,7 +38,7 @@
 <!-- 3D WEBGL BACKGROUND CANVAS -->
 <canvas id="webgl-canvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;"></canvas>
 
-<div class="toast-container" id="toast-container"></div>
+<div class="toast-container" id="toast-container" aria-live="polite" role="log"></div>
 
 <!-- NAV -->
 <nav id="main-nav">
@@ -55,7 +56,7 @@
     <div id="nav-auth-area">
       <button class="nav-cta" id="nav-cta-btn" onclick="handleRegisterClick()">Login / Register</button>
     </div>
-    <div class="hamburger" onclick="toggleMenu()" aria-label="Menu" role="button" tabindex="0" aria-expanded="false" aria-controls="nav-links">
+    <div class="hamburger" onclick="toggleMenu()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleMenu();}" aria-label="Menu" role="button" tabindex="0" aria-expanded="false" aria-controls="nav-links">
       <span></span><span></span><span></span>
     </div>
   </div>
@@ -65,8 +66,9 @@
 <section id="hero" data-scene="terminal-hub">
   <picture class="hero-bg-img">
     <source srcset="hero-bg.webp" type="image/webp">
-    <img src="hero-bg.png" alt="Hero Background">
+    <img src="hero-bg.webp" alt="Hero Background">
   </picture>
+
   <div class="hero-overlay"></div>
   <div class="hero-grid-bg"></div>
   <div class="hero-scanline"></div>
@@ -96,10 +98,10 @@
     <p class="hero-place">📍 BKBIET Pilani, Rajasthan - 333031</p>
     <!-- Terminal-style menu brackets -->
     <div class="hero-menu-brackets">
-      <span class="hmb-item" onclick="smoothScrollTo('sports')">&gt; EVENTS</span>
-      <span class="hmb-item" onclick="smoothScrollTo('schedule')">&gt; SCHEDULE</span>
-      <span class="hmb-item amber" onclick="smoothScrollTo('register')">&gt; REGISTER</span>
-      <span class="hmb-item" onclick="smoothScrollTo('lookup')">&gt; MY STATUS</span>
+      <span class="hmb-item" onclick="smoothScrollTo('sports')" tabindex="0" role="button">&gt; EVENTS</span>
+      <span class="hmb-item" onclick="smoothScrollTo('schedule')" tabindex="0" role="button">&gt; SCHEDULE</span>
+      <span class="hmb-item amber" onclick="smoothScrollTo('register')" tabindex="0" role="button">&gt; REGISTER</span>
+      <span class="hmb-item" onclick="smoothScrollTo('lookup')" tabindex="0" role="button">&gt; MY STATUS</span>
     </div>
     <div class="hero-cta-group">
       <a href="#register" class="btn-primary">Register Now</a>
@@ -606,7 +608,7 @@
       <div class="form-group">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <label class="form-label">Password</label>
-          <a onclick="forgotPassword()" style="font-family:var(--font-m);font-size:.55rem;letter-spacing:1px;color:var(--q-accent);text-transform:uppercase;cursor:pointer;text-decoration:none">Forgot Password?</a>
+          <a href="javascript:void(0)" onclick="forgotPassword()" style="font-family:var(--font-m);font-size:.55rem;letter-spacing:1px;color:var(--q-accent);text-transform:uppercase;cursor:pointer;text-decoration:none">Forgot Password?</a>
         </div>
         <div class="password-input-container">
           <input class="form-input" type="password" id="auth-login-pass" placeholder="Enter your password">
@@ -616,8 +618,8 @@
           </button>
         </div>
       </div>
-      <button class="btn-auth-submit" type="submit">LOGIN</button>
-      <div class="auth-footer">Don't have an account? <a onclick="switchAuthTab('signup')">Sign up here</a></div>
+      <button class="btn-auth-submit" type="submit" id="btn-login-submit">LOGIN</button>
+      <div class="auth-footer">Don't have an account? <a href="javascript:void(0)" onclick="switchAuthTab('signup')">Sign up here</a></div>
     </form>
 
     <!-- SIGNUP FORM -->
@@ -659,8 +661,8 @@
           </button>
         </div>
       </div>
-      <button class="btn-auth-submit" type="submit">CREATE ACCOUNT</button>
-      <div class="auth-footer">Already have an account? <a onclick="switchAuthTab('login')">Login here</a></div>
+      <button class="btn-auth-submit" type="submit" id="btn-signup-submit">CREATE ACCOUNT</button>
+      <div class="auth-footer">Already have an account? <a href="javascript:void(0)" onclick="switchAuthTab('login')">Login here</a></div>
     </form>
 
     <!-- FORGOT PASSWORD FORM -->
@@ -670,7 +672,7 @@
         <input class="form-input" type="email" id="auth-forgot-email" placeholder="your@email.com" required>
       </div>
       <button class="btn-auth-submit" type="submit" id="btn-forgot-send">SEND OTP</button>
-      <div class="auth-footer"><a onclick="showLoginForm()">Back to Login</a></div>
+      <div class="auth-footer"><a href="javascript:void(0)" onclick="showLoginForm()">Back to Login</a></div>
     </form>
 
     <!-- RESET PASSWORD FORM -->
@@ -691,7 +693,7 @@
         </div>
       </div>
       <button class="btn-auth-submit" type="submit" id="btn-reset-save">SAVE PASSWORD</button>
-      <div class="auth-footer"><a onclick="showLoginForm()">Back to Login</a></div>
+      <div class="auth-footer"><a href="javascript:void(0)" onclick="showLoginForm()">Back to Login</a></div>
     </form>
   </div>
 </div>
@@ -780,7 +782,7 @@
 <script src="cinematic.js" defer></script>
 
 <!-- App JS (gallery, auth, registration, payment, contact, countdown, film grain) -->
-<script src="app.js" defer></script>
+<script type="module" src="js/main.js"></script>
 
 </body>
 </html>

@@ -1,0 +1,25 @@
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --q-black:#02020a;--q-deep:#070714;--q-card:#0a0a1a;
+  --q-accent:#3d9bff;--q-orange:#ff8c00;--q-gold:#ffb700;
+  --q-green:#00ff88;--q-red:#ff3366;--q-purple:#6a0dad;
+  --q-amber:#ff8c00;--q-amber2:#ffb300;--q-elec:#3d9bff;
+  --q-glow:rgba(61,155,255,.18);--q-border:rgba(61,155,255,.22);
+  --q-amber-glow:rgba(255,140,0,.2);--q-amber-border:rgba(255,140,0,.3);
+  --font-d:'Bebas Neue',sans-serif;--font-b:'Rajdhani',sans-serif;--font-m:'Space Mono',monospace;
+}
+
+/* SMOOTH GLOBAL BEHAVIORS */
+html {
+    scroll-behavior: auto !important; /* Lenis handles scrolling now */
+}
+
+body{background:linear-gradient(135deg,#02020a 0%,#0a0505 20%,#05050f 40%,#0a0510 60%,#050a0f 80%,#02020a 100%);background-attachment:fixed;color:#e8e0ff;font-family:var(--font-b);overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(255,100,0,.03) 0%,transparent 50%),radial-gradient(ellipse at 80% 40%,rgba(61,200,255,.03) 0%,transparent 50%);pointer-events:none;z-index:-1}
+body::after{content:'';position:fixed;inset:0;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.1) 100%);pointer-events:none;z-index:-1}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--q-black)}::-webkit-scrollbar-thumb{background:var(--q-accent)}
+
+/* Tilt container support */
+.sport-card,.price-card,.hero-content{perspective:1000px}

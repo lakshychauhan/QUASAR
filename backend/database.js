@@ -1,14 +1,35 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+const os = require('os');
+const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const logger = require('./logger');
 
-const dbPath = path.join(__dirname, 'quasar.db');
-const db = new Database(dbPath);
+// Resolve database file path, defaulting to user's home directory to isolate it from application code updates
+const defaultDbDir = path.join(os.homedir(), '.quasar');
+if (!fs.existsSync(defaultDbDir) && process.env.NODE_ENV !== 'test') {
+  try {
+    fs.mkdirSync(defaultDbDir, { recursive: true });
+  } catch (err) {
+    logger.error(`[Database] Failed to create default directory ${defaultDbDir}: ${err.message}`);
+  }
+}
 
-// Enable WAL mode and foreign keys for better reliability and performance
+const dbPath = process.env.DB_PATH || (
+  process.env.NODE_ENV === 'test' 
+    ? path.join(__dirname, 'quasar.db') 
+    : path.join(defaultDbDir, 'quasar.db')
+);
+
+// Set a higher busy timeout (10 seconds) to handle queuing under concurrent write spikes
+const db = new Database(dbPath, { timeout: 10000 });
+
+// Enable WAL mode, foreign keys, and performant sync settings for concurrency
 db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
+db.pragma('temp_store = MEMORY');
 db.pragma('foreign_keys = ON');
+
 
 // Initialize schema
 db.exec(`
@@ -94,6 +115,38 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(userId);
   CREATE INDEX IF NOT EXISTS idx_payments_ref_id ON payments(refId);
   CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations(status);
+
+  CREATE TRIGGER IF NOT EXISTS trg_users_insert_email_lowercase
+  AFTER INSERT ON users
+  FOR EACH ROW
+  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+  BEGIN
+    UPDATE users SET email = LOWER(NEW.email) WHERE id = NEW.id;
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_users_update_email_lowercase
+  AFTER UPDATE OF email ON users
+  FOR EACH ROW
+  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+  BEGIN
+    UPDATE users SET email = LOWER(NEW.email) WHERE id = NEW.id;
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_registrations_insert_email_lowercase
+  AFTER INSERT ON registrations
+  FOR EACH ROW
+  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+  BEGIN
+    UPDATE registrations SET email = LOWER(NEW.email) WHERE id = NEW.id;
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_registrations_update_email_lowercase
+  AFTER UPDATE OF email ON registrations
+  FOR EACH ROW
+  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+  BEGIN
+    UPDATE registrations SET email = LOWER(NEW.email) WHERE id = NEW.id;
+  END;
 `);
 
 // Ensure columns exist for existing databases (migrations)
@@ -117,6 +170,13 @@ db.prepare(`
   ON CONFLICT(username) DO NOTHING
 `).run(adminUsername, hashedPassword, 'superadmin');
 
-logger.info(`[Database] Seeded admin: ${adminUsername} (if not already existing)`, { username: adminUsername });
+// Only update the database password if it doesn't match the current .env value (prevents stale passwords)
+const adminRow = db.prepare('SELECT password FROM admins WHERE username = ?').get(adminUsername);
+if (adminRow && !bcrypt.compareSync(adminPassword, adminRow.password)) {
+  db.prepare('UPDATE admins SET password = ? WHERE username = ?').run(hashedPassword, adminUsername);
+  logger.info(`[Database] Updated admin password to match current .env configuration`, { username: adminUsername });
+} else {
+  logger.info(`[Database] Admin account is up-to-date`, { username: adminUsername });
+}
 
 module.exports = db;

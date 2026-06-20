@@ -24,6 +24,8 @@ backend/uploads/
 *.db
 *.db-wal
 *.db-shm
+backend/backups/
+
 
 # Debug/utility scripts (not part of the application)
 *.py
@@ -32,3 +34,7 @@ backend/uploads/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Test artifacts
+tests/tmp/
+coverage/

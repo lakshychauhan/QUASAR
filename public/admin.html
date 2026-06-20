@@ -86,7 +86,76 @@ tr:hover td{background:rgba(0,229,255,.03)}
 .toast-e{background:rgba(255,51,102,.08);border-color:rgba(255,51,102,.3);color:var(--red)}
 @keyframes tIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
 
-@media(max-width:768px){.main{padding:1rem}.stats-grid{grid-template-columns:1fr 1fr}.toolbar{gap:.5rem}}
+@media(max-width:768px){
+  .main{padding:1rem}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .toolbar{gap:.5rem}
+  
+  /* Convert tables to cards */
+  .tbl-wrap {
+    border: none;
+  }
+  table, thead, tbody, th, td, tr {
+    display: block;
+    width: 100%;
+  }
+  thead tr {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+  }
+  tr {
+    background: var(--card);
+    border: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    position: relative;
+  }
+  td {
+    border: none;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.05);
+    padding: 0.8rem 0.5rem;
+    padding-left: 45% !important;
+    text-align: right;
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+  td:last-child {
+    border-bottom: none;
+  }
+  td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 10px;
+    width: 40%;
+    text-align: left;
+    font-family: var(--font-m);
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  /* Touch target sizes (>= 44px) */
+  .btn-confirm, .btn-del, .btn-refresh, .btn-logout, .btn-login, .tab, .search-inp, .filter-sel, .inp {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .btn-confirm, .btn-del, .tab, .btn-refresh, .btn-logout, .btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1.2rem;
+  }
+  .tab {
+    padding: 0.8rem 1.5rem;
+  }
+}
 </style>
 </head>
 <body>
@@ -101,7 +170,7 @@ tr:hover td{background:rgba(0,229,255,.03)}
     <label class="lbl">Password</label>
     <input class="inp" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
     <button class="btn-login" onclick="doLogin()">LOGIN →</button>
-    <div class="login-err" id="login-err">Invalid credentials. Try again.</div>
+    <div class="login-err" id="login-err" aria-live="assertive" role="alert">Invalid credentials. Try again.</div>
   </div>
 </div>
 
@@ -272,11 +341,63 @@ tr:hover td{background:rgba(0,229,255,.03)}
   </div>
 </div>
 
-<div class="toast-c" id="toast-c"></div>
+<!-- CONFIRMATION MODAL -->
+<div id="confirm-modal" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(5,5,8,.95);align-items:center;justify-content:center">
+  <div style="background:var(--card);border:1px solid var(--red);padding:2rem;width:100%;max-width:400px;position:relative;text-align:center;box-shadow:0 0 30px rgba(255,51,102,.2)">
+    <span class="section-title" id="confirm-title" style="margin-bottom:1rem;display:block;color:var(--red)">Are you sure?</span>
+    <p id="confirm-message" style="font-family:var(--font-b);font-size:1.1rem;color:#e0e0f0;margin-bottom:2rem;line-height:1.5"></p>
+    <div style="display:flex;gap:1rem;justify-content:center">
+      <button class="btn-del" id="confirm-yes-btn" style="min-width:100px;font-size:.85rem;padding:.6rem 1.2rem">YES</button>
+      <button class="btn-confirm" id="confirm-no-btn" style="min-width:100px;font-size:.85rem;padding:.6rem 1.2rem;border-color:rgba(255,255,255,.2);color:#fff;background:rgba(255,255,255,.05)">NO</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-c" id="toast-c" aria-live="polite" role="log"></div>
 
 <script>
 let TOKEN = '', regs = [], cons = [], pays = [];
-const API = '/api';
+const API = '/api/v1';
+
+// ── CONFIRMATION MODAL HELPER ──────────────────────────────
+let confirmCallback = null;
+
+function showConfirm(title, message, onConfirm) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-message').textContent = message;
+  confirmCallback = onConfirm;
+  document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeConfirm() {
+  document.getElementById('confirm-modal').style.display = 'none';
+  confirmCallback = null;
+}
+
+// Bind confirmation buttons once script is parsed
+document.addEventListener('DOMContentLoaded', () => {
+  const yesBtn = document.getElementById('confirm-yes-btn');
+  const noBtn = document.getElementById('confirm-no-btn');
+  if (yesBtn) {
+    yesBtn.onclick = () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirm();
+    };
+  }
+  if (noBtn) {
+    noBtn.onclick = () => {
+      closeConfirm();
+    };
+  }
+  
+  // Close confirmation modal on overlay click
+  const confirmModal = document.getElementById('confirm-modal');
+  if (confirmModal) {
+    confirmModal.onclick = (e) => {
+      if (e.target === confirmModal) closeConfirm();
+    };
+  }
+});
 
 // ── AUTH ─────────────────────────────────────────────────
 async function doLogin() {
@@ -377,18 +498,18 @@ function renderRegs() {
     else if(r.status==='payment_rejected') { badgeClass=''; badgeLabel='Pay Rejected'; }
     return `
     <tr>
-      <td><span class="refid">${esc(r.refId)}</span></td>
-      <td><strong>${esc(r.name)}</strong><br><span style="font-size:.75rem;color:rgba(255,255,255,.4)">${esc(r.collegeId)}</span></td>
-      <td>${esc(r.college)}</td>
-      <td>${r.year}</td>
-      <td style="font-size:.8rem">${esc(r.email)}</td>
-      <td style="font-size:.8rem">${esc(r.phone)}</td>
-      <td style="font-size:.8rem">${r.sports.map(s => esc(s)).join(' · ')}</td>
-      <td>${r.accommodation?'<span style="color:var(--green)">Yes</span>':'No'}</td>
-      <td style="color:var(--accent);font-family:var(--font-m)">₹${r.fees.total.toLocaleString('en-IN')}</td>
-      <td><span class="badge ${badgeClass}" style="${r.status==='payment_rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
-      <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(r.registeredAt).toLocaleDateString('en-IN')}</td>
-      <td>
+      <td data-label="Ref ID"><span class="refid">${esc(r.refId)}</span></td>
+      <td data-label="Name / ID"><strong>${esc(r.name)}</strong><br><span style="font-size:.75rem;color:rgba(255,255,255,.4)">${esc(r.collegeId)}</span></td>
+      <td data-label="College">${esc(r.college)}</td>
+      <td data-label="Year">${r.year}</td>
+      <td data-label="Email" style="font-size:.8rem">${esc(r.email)}</td>
+      <td data-label="Phone" style="font-size:.8rem">${esc(r.phone)}</td>
+      <td data-label="Sports" style="font-size:.8rem">${r.sports.map(s => esc(s)).join(' · ')}</td>
+      <td data-label="Accom.">${r.accommodation?'<span style="color:var(--green)">Yes</span>':'No'}</td>
+      <td data-label="Total Fee" style="color:var(--accent);font-family:var(--font-m)">₹${r.fees.total.toLocaleString('en-IN')}</td>
+      <td data-label="Status"><span class="badge ${badgeClass}" style="${r.status==='payment_rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
+      <td data-label="Date" style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(r.registeredAt).toLocaleDateString('en-IN')}</td>
+      <td data-label="Actions">
         <div class="actions">
           ${r.status!=='confirmed'?`<button class="btn-confirm" onclick="updateStatus('${esc(r.refId)}','confirmed')">✓ Confirm</button>`:''}
           ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" onclick="updateStatus('${esc(r.refId)}','pending_payment')">↩ Pending</button>`:''}
@@ -401,36 +522,40 @@ function renderRegs() {
 }
 
 async function updateStatus(refId, status) {
-  try {
-    const r = await fetch(`${API}/registration/${refId}/status`, {
-      method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
-      body: JSON.stringify({status})
-    });
-    const d = await r.json();
-    if (d.success) {
-      const idx = regs.findIndex(r=>r.refId===refId);
-      if (idx>-1) regs[idx].status = status;
-      renderRegs();
-      const sData = await api('/stats');
-      if(sData.success) updateStats(sData.stats);
-      toast(`${refId} marked as ${status==='confirmed'?'Confirmed':'Pending'}`, 's');
-    }
-  } catch(e) { toast('Update failed','e'); }
+  const statusLabel = status === 'confirmed' ? 'Confirmed' : 'Pending';
+  showConfirm('Update Status', `Mark registration ${refId} as ${statusLabel}?`, async () => {
+    try {
+      const r = await fetch(`${API}/registration/${refId}/status`, {
+        method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
+        body: JSON.stringify({status})
+      });
+      const d = await r.json();
+      if (d.success) {
+        const idx = regs.findIndex(r=>r.refId===refId);
+        if (idx>-1) regs[idx].status = status;
+        renderRegs();
+        const sData = await api('/stats');
+        if(sData.success) updateStats(sData.stats);
+        toast(`${refId} marked as ${statusLabel}`, 's');
+      }
+    } catch(e) { toast('Update failed','e'); }
+  });
 }
 
 async function deleteReg(refId) {
-  if (!confirm(`Delete registration ${refId}? This cannot be undone.`)) return;
-  try {
-    const r = await fetch(`${API}/registration/${refId}`, {
-      method:'DELETE', headers:{'x-admin-token':TOKEN}
-    });
-    const d = await r.json();
-    if (d.success) {
-      regs = regs.filter(r=>r.refId!==refId);
-      renderRegs();
-      toast(`${refId} deleted`, 's');
-    }
-  } catch(e) { toast('Delete failed','e'); }
+  showConfirm('Delete Registration', `Delete registration ${refId}? This cannot be undone.`, async () => {
+    try {
+      const r = await fetch(`${API}/registration/${refId}`, {
+        method:'DELETE', headers:{'x-admin-token':TOKEN}
+      });
+      const d = await r.json();
+      if (d.success) {
+        regs = regs.filter(r=>r.refId!==refId);
+        renderRegs();
+        toast(`${refId} deleted`, 's');
+      }
+    } catch(e) { toast('Delete failed','e'); }
+  });
 }
 
 // ── EDIT REGISTRATION ─────────────────────────────────────
@@ -553,20 +678,20 @@ function renderPays() {
 
     return `
     <tr>
-      <td><span class="refid">${esc(p.refId)}</span></td>
-      <td><strong>${name}</strong></td>
-      <td style="font-family:var(--font-m);font-size:.75rem;color:var(--gold)">${esc(p.utr)}</td>
-      <td style="color:var(--accent);font-family:var(--font-m)">₹${Number(p.amount).toLocaleString('en-IN')}</td>
-      <td style="font-size:.8rem">${esc(p.mode)}</td>
-      <td style="font-size:.8rem">${esc(p.paymentDate) || '—'}</td>
-      <td>${p.screenshotData && p.screenshotData !== '[screenshot attached]' ?
+      <td data-label="Ref ID"><span class="refid">${esc(p.refId)}</span></td>
+      <td data-label="Name"><strong>${name}</strong></td>
+      <td data-label="UTR" style="font-family:var(--font-m);font-size:.75rem;color:var(--gold)">${esc(p.utr)}</td>
+      <td data-label="Amount" style="color:var(--accent);font-family:var(--font-m)">₹${Number(p.amount).toLocaleString('en-IN')}</td>
+      <td data-label="Mode" style="font-size:.8rem">${esc(p.mode)}</td>
+      <td data-label="Date" style="font-size:.8rem">${esc(p.paymentDate) || '—'}</td>
+      <td data-label="Screenshot">${p.screenshotData && p.screenshotData !== '[screenshot attached]' ?
         `<button class="btn-confirm" onclick="viewScreenshot('${esc(p.refId)}')">👁 View</button>` :
         (p.screenshotData === '[screenshot attached]' ?
           `<button class="btn-confirm" onclick="loadScreenshot('${esc(p.refId)}')">📷 Load</button>` : '—')
       }</td>
-      <td><span class="badge ${badgeClass}" style="${p.status==='rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
-      <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${p.submittedAt ? new Date(p.submittedAt).toLocaleDateString('en-IN') : '—'}</td>
-      <td>
+      <td data-label="Status"><span class="badge ${badgeClass}" style="${p.status==='rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
+      <td data-label="Submitted" style="font-size:.75rem;color:rgba(255,255,255,.4)">${p.submittedAt ? new Date(p.submittedAt).toLocaleDateString('en-IN') : '—'}</td>
+      <td data-label="Actions">
         <div class="actions">
           ${p.status !== 'verified' ? `<button class="btn-confirm" onclick="verifyPayment('${esc(p.refId)}','verified')">✓ Verify</button>` : ''}
           ${p.status !== 'rejected' ? `<button class="btn-del" onclick="verifyPayment('${esc(p.refId)}','rejected')">✕ Reject</button>` : ''}
@@ -578,21 +703,22 @@ function renderPays() {
 }
 
 async function verifyPayment(refId, status) {
-  const action = status === 'verified' ? 'VERIFY' : 'REJECT';
-  if (!confirm(`${action} payment for ${refId}?`)) return;
-  try {
-    const r = await fetch(`${API}/payment/${refId}/verify`, {
-      method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
-      body: JSON.stringify({status})
-    });
-    const d = await r.json();
-    if (d.success) {
-      toast(`Payment ${refId} ${status}!`, 's');
-      loadAll(); // Reload everything to get updated statuses
-    } else {
-      toast(d.message || 'Failed', 'e');
-    }
-  } catch(e) { toast('Verification failed','e'); }
+  const action = status === 'verified' ? 'Verify' : 'Reject';
+  showConfirm(`${action} Payment`, `${action} payment for ${refId}?`, async () => {
+    try {
+      const r = await fetch(`${API}/payment/${refId}/verify`, {
+        method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
+        body: JSON.stringify({status})
+      });
+      const d = await r.json();
+      if (d.success) {
+        toast(`Payment ${refId} ${status}!`, 's');
+        loadAll(); // Reload everything to get updated statuses
+      } else {
+        toast(d.message || 'Failed', 'e');
+      }
+    } catch(e) { toast('Verification failed','e'); }
+  });
 }
 
 async function loadScreenshot(refId) {
@@ -600,14 +726,16 @@ async function loadScreenshot(refId) {
     const r = await fetch(`${API}/payment/${refId}/screenshot`, {
       headers:{'x-admin-token':TOKEN}
     });
-    const d = await r.json();
-    if (d.success && d.screenshotData) {
+    if (r.ok) {
+      const blob = await r.blob();
+      const blobUrl = URL.createObjectURL(blob);
       // Update local data
       const pay = pays.find(p => p.refId === refId);
-      if(pay) pay.screenshotData = d.screenshotData;
+      if(pay) pay.screenshotData = blobUrl;
       viewScreenshot(refId);
     } else {
-      toast('Screenshot not found', 'e');
+      const d = await r.json().catch(() => ({}));
+      toast(d.message || 'Screenshot not found', 'e');
     }
   } catch(e) { toast('Failed to load screenshot','e'); }
 }
@@ -644,13 +772,13 @@ function renderCons() {
   }
   tbody.innerHTML = filtered.map(c => `
     <tr>
-      <td><span class="refid" style="color:var(--purple)">${esc(c.ticketId)}</span></td>
-      <td><strong>${esc(c.name)}</strong></td>
-      <td style="font-size:.8rem">${esc(c.email)}</td>
-      <td style="font-size:.8rem;color:var(--accent)">${esc(c.queryType)}</td>
-      <td style="font-size:.85rem;max-width:300px">${esc(c.message)}</td>
-      <td><span class="badge ${c.status==='open'?'badge-pending':'badge-confirmed'}">${esc(c.status)}</span></td>
-      <td style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(c.submittedAt).toLocaleDateString('en-IN')}</td>
+      <td data-label="Ticket ID"><span class="refid" style="color:var(--purple)">${esc(c.ticketId)}</span></td>
+      <td data-label="Name"><strong>${esc(c.name)}</strong></td>
+      <td data-label="Email" style="font-size:.8rem">${esc(c.email)}</td>
+      <td data-label="Type" style="font-size:.8rem;color:var(--accent)">${esc(c.queryType)}</td>
+      <td data-label="Message" style="font-size:.85rem;max-width:300px">${esc(c.message)}</td>
+      <td data-label="Status"><span class="badge ${c.status==='open'?'badge-pending':'badge-confirmed'}">${esc(c.status)}</span></td>
+      <td data-label="Date" style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(c.submittedAt).toLocaleDateString('en-IN')}</td>
     </tr>`).join('');
 }
 
@@ -669,6 +797,8 @@ function toast(msg, type='s') {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   el.textContent = msg;
+  el.setAttribute('role', type === 'e' ? 'alert' : 'status');
+  el.setAttribute('aria-live', type === 'e' ? 'assertive' : 'polite');
   el.onclick = () => el.remove();
   c.appendChild(el);
   setTimeout(() => el.remove(), 4000);
@@ -756,6 +886,14 @@ setInterval(() => { if(TOKEN) loadAll(); }, 60000);
 
 // Enter key on login
 document.getElementById('l-user').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('l-pass').focus(); });
+
+// Real-time network connectivity listeners
+window.addEventListener('online', () => {
+  toast('Internet connection restored', 's');
+});
+window.addEventListener('offline', () => {
+  toast('You are offline. Please check your connection.', 'e');
+});
 </script>
 <!-- SheetJS for real .xlsx export -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
