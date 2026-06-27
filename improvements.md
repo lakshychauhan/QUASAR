@@ -173,6 +173,10 @@ During the current audit and pairs sessions, several critical client-side and ba
 *   **Problem**: The Docker image ran without a health monitoring policy, meaning container orchestration engines (like Docker Swarm, Kubernetes, or ECS) could not automatically detect if the server became unresponsive, hung, or crashed internally.
 *   **Resolution**: Added a `HEALTHCHECK` directive inside [Dockerfile](file:///c:/Users/laksh/./.gemini/antigravity/quasar2026/Dockerfile) that queries the `/api/v1/health` check endpoint every 30 seconds using Node's native HTTP library, enabling automated container self-healing.
 
+### 2.33 Added CSRF Request Headers to Admin Panel Fetches
+*   **Problem**: While the main player frontend utilizing `config.js` properly attached the `'X-Requested-With': 'XMLHttpRequest'` header to prevent CSRF attacks, the admin dashboard panel [admin.html](file:///c:/Users/laksh/./.gemini/antigravity/quasar2026/public/admin.html) performed direct `fetch()` calls. Consequently, all non-GET admin actions (including login, updating verification status, editing, and deleting registrations) failed with a `403 Forbidden` error payload: `"CSRF protection: missing or invalid custom header"`.
+*   **Resolution**: Added the `'X-Requested-With': 'XMLHttpRequest'` header configuration parameter to all fetch endpoints inside [admin.html](file:///c:/Users/laksh/./.gemini/antigravity/quasar2026/public/admin.html), aligning them with the backend CSRF verification rules.
+
 ---
 
 ## 3. Future Security & Performance Recommendations

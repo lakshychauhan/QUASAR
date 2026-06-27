@@ -475,11 +475,15 @@ async function doLogin() {
   err.style.display = 'none';
   try {
     const r = await fetch(`${API}/admin/login`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method:'POST', headers:{'Content-Type':'application/json', 'X-Requested-With':'XMLHttpRequest'},
       body: JSON.stringify({username:u, password:p})
     });
     const d = await r.json();
-    if (!d.success) { err.style.display='block'; return; }
+    if (!d.success) { 
+      err.textContent = d.message || 'Invalid credentials. Try again.';
+      err.style.display = 'block'; 
+      return; 
+    }
     TOKEN = d.token;
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
@@ -496,7 +500,7 @@ function doLogout() {
 
 // ── DATA LOADING ──────────────────────────────────────────
 async function api(endpoint) {
-  const r = await fetch(API + endpoint, { headers:{'x-admin-token':TOKEN} });
+  const r = await fetch(API + endpoint, { headers:{'x-admin-token':TOKEN, 'X-Requested-With':'XMLHttpRequest'} });
   return r.json();
 }
 
@@ -594,7 +598,7 @@ async function updateStatus(refId, status) {
   showConfirm('Update Status', `Mark registration ${refId} as ${statusLabel}?`, async () => {
     try {
       const r = await fetch(`${API}/registration/${refId}/status`, {
-        method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
+        method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN, 'X-Requested-With':'XMLHttpRequest'},
         body: JSON.stringify({status})
       });
       const d = await r.json();
@@ -614,7 +618,7 @@ async function deleteReg(refId) {
   showConfirm('Delete Registration', `Delete registration ${refId}? This cannot be undone.`, async () => {
     try {
       const r = await fetch(`${API}/registration/${refId}`, {
-        method:'DELETE', headers:{'x-admin-token':TOKEN}
+        method:'DELETE', headers:{'x-admin-token':TOKEN, 'X-Requested-With':'XMLHttpRequest'}
       });
       const d = await r.json();
       if (d.success) {
@@ -689,7 +693,8 @@ async function saveRegistrationEdit() {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-token': TOKEN
+        'x-admin-token': TOKEN,
+        'X-Requested-With': 'XMLHttpRequest'
       },
       body: JSON.stringify({
         name, collegeId, college, year, email, phone, sports, accommodation
@@ -775,7 +780,7 @@ async function verifyPayment(refId, status) {
   showConfirm(`${action} Payment`, `${action} payment for ${refId}?`, async () => {
     try {
       const r = await fetch(`${API}/payment/${refId}/verify`, {
-        method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN},
+        method:'PATCH', headers:{'Content-Type':'application/json','x-admin-token':TOKEN, 'X-Requested-With':'XMLHttpRequest'},
         body: JSON.stringify({status})
       });
       const d = await r.json();
@@ -792,7 +797,7 @@ async function verifyPayment(refId, status) {
 async function loadScreenshot(refId) {
   try {
     const r = await fetch(`${API}/payment/${refId}/screenshot`, {
-      headers:{'x-admin-token':TOKEN}
+      headers:{'x-admin-token':TOKEN, 'X-Requested-With':'XMLHttpRequest'}
     });
     if (r.ok) {
       const blob = await r.blob();
