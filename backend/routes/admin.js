@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 
 const db = require('../database');
 const logger = require('../logger');
@@ -16,6 +16,7 @@ const {
   MAX_FAILED_ATTEMPTS
 } = require('../middleware/rateLimiter');
 const { ALLOWED_SPORTS } = require('../validation');
+const { safeParseJson } = require('../utils/helpers');
 
 const ADMIN_SESSION_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -30,45 +31,56 @@ router.get('/stats', adminAuth, (req, res) => {
     });
   }
 
-  const totalRegistrations = db.prepare('SELECT COUNT(*) as count FROM registrations').get().count;
-  const pendingPayment = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE status = 'pending_payment'").get().count;
-  const paymentSubmitted = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE status = 'payment_submitted'").get().count;
-  const confirmed = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE status = 'confirmed'").get().count;
-  const withAccommodation = db.prepare("SELECT COUNT(*) as count FROM registrations WHERE accommodation = 1").get().count;
-  
-  const totalRevenue = db.prepare('SELECT SUM(totalFee) as sum FROM registrations').get().sum || 0;
+  // 1. registrations stats
+  const regStats = db.prepare(`
+    SELECT 
+      COUNT(*) as totalRegistrations,
+      SUM(CASE WHEN status = 'pending_payment' THEN 1 ELSE 0 END) as pendingPayment,
+      SUM(CASE WHEN status = 'payment_submitted' THEN 1 ELSE 0 END) as paymentSubmitted,
+      SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END) as confirmed,
+      SUM(CASE WHEN accommodation = 1 THEN 1 ELSE 0 END) as withAccommodation,
+      SUM(totalFee) as totalRevenue
+    FROM registrations
+  `).get() || { totalRegistrations: 0, pendingPayment: 0, paymentSubmitted: 0, confirmed: 0, withAccommodation: 0, totalRevenue: 0 };
+
+  // 2. payments stats
+  const payStats = db.prepare(`
+    SELECT 
+      COUNT(*) as totalPayments,
+      SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) as verifiedPayments,
+      SUM(CASE WHEN status = 'pending_verification' THEN 1 ELSE 0 END) as pendingVerification
+    FROM payments
+  `).get() || { totalPayments: 0, verifiedPayments: 0, pendingVerification: 0 };
+
+  // 3. users count
+  const totalUsers = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+
+  // 4. open tickets count
+  const openTickets = db.prepare("SELECT COUNT(*) as count FROM contacts WHERE status = 'open'").get().count;
   
   // Sport breakdown
   const sportCounts = {};
   const regRows = db.prepare('SELECT sports FROM registrations').all();
   regRows.forEach(row => {
-    try {
-      const sports = JSON.parse(row.sports);
-      sports.forEach(s => {
-        sportCounts[s] = (sportCounts[s] || 0) + 1;
-      });
-    } catch (e) {}
+    const sports = safeParseJson(row.sports);
+    sports.forEach(s => {
+      sportCounts[s] = (sportCounts[s] || 0) + 1;
+    });
   });
 
-  const openTickets = db.prepare("SELECT COUNT(*) as count FROM contacts WHERE status = 'open'").get().count;
-  const totalUsers = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
-  const totalPayments = db.prepare('SELECT COUNT(*) as count FROM payments').get().count;
-  const verifiedPayments = db.prepare("SELECT COUNT(*) as count FROM payments WHERE status = 'verified'").get().count;
-  const pendingVerification = db.prepare("SELECT COUNT(*) as count FROM payments WHERE status = 'pending_verification'").get().count;
-
   const statsPayload = {
-    totalRegistrations,
-    pendingPayment,
-    paymentSubmitted,
-    confirmed,
-    withAccommodation,
-    totalRevenue,
+    totalRegistrations: regStats.totalRegistrations,
+    pendingPayment: regStats.pendingPayment || 0,
+    paymentSubmitted: regStats.paymentSubmitted || 0,
+    confirmed: regStats.confirmed || 0,
+    withAccommodation: regStats.withAccommodation || 0,
+    totalRevenue: regStats.totalRevenue || 0,
     sportBreakdown: sportCounts,
     openTickets,
     totalUsers,
-    totalPayments,
-    verifiedPayments,
-    pendingVerification
+    totalPayments: payStats.totalPayments,
+    verifiedPayments: payStats.verifiedPayments || 0,
+    pendingVerification: payStats.pendingVerification || 0
   };
 
   // Cache stats for 30 seconds to prevent query flooding
@@ -119,7 +131,7 @@ router.post('/admin/login', authLimiter, (req, res) => {
   clearFailedAdminLogins(username);
 
   // Generate a secure token and store it in the session store
-  const token = uuidv4();
+  const token = crypto.randomBytes(32).toString('hex');
   const now = Date.now();
   const expiresAt = now + ADMIN_SESSION_TTL;
   db.prepare(`

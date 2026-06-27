@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
@@ -25,7 +26,7 @@ const storage = multer.diskStorage({
     cb(null, UPLOADS_DIR);
   },
   filename: (req, file, cb) => {
-    const paymentId = 'PAY-' + Math.random().toString(36).toUpperCase().substr(2, 8);
+    const paymentId = 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase().slice(0, 8);
     req.paymentId = paymentId;
     const ext = path.extname(file.originalname) || '.png';
     cb(null, `${paymentId}${ext}`);
@@ -98,7 +99,7 @@ router.post('/payment/submit', submitLimiter, userAuth, upload.single('screensho
     registeredAt: regRow.registeredAt
   };
 
-  if (reg.email !== req.user.email) {
+  if (reg.userId !== req.user.id && reg.email.toLowerCase() !== req.user.email.toLowerCase()) {
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       try { fs.unlinkSync(req.file.path); } catch (e) {}
     }
@@ -115,7 +116,7 @@ router.post('/payment/submit', submitLimiter, userAuth, upload.single('screensho
     return res.status(400).json({ success: false, errors: ['Invalid image file. Only genuine image proofs are allowed.'] });
   }
 
-  const paymentId = req.paymentId || 'PAY-' + Math.random().toString(36).toUpperCase().substr(2, 8);
+  const paymentId = req.paymentId || 'PAY-' + crypto.randomBytes(8).toString('hex').toUpperCase().slice(0, 8);
 
   const payment = {
     id: uuidv4(),
@@ -173,6 +174,13 @@ router.post('/payment/submit', submitLimiter, userAuth, upload.single('screensho
 router.get('/payment/:refId', userAuth, (req, res) => {
   const payment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(req.params.refId.toUpperCase());
   if (!payment) return res.json({ success: true, payment: null, message: 'No payment found for this registration' });
+
+  if (payment.userId !== req.user.id) {
+    const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(req.params.refId.toUpperCase());
+    if (!regRow || (regRow.userId !== req.user.id && regRow.email.toLowerCase() !== req.user.email.toLowerCase())) {
+      return res.status(403).json({ success: false, message: 'This payment does not belong to you' });
+    }
+  }
 
   res.json({
     success: true,

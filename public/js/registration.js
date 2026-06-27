@@ -168,7 +168,7 @@ export async function lookupRegistration() {
   if (canEdit) {
     editHtml = `
       <div class="lookup-edit-section" style="grid-column: 1/-1; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px dashed rgba(0,229,255,.2)">
-        <button class="btn-profile-edit" id="btn-lookup-edit-trigger" onclick="toggleLookupEdit('${r.refId}')" style="width:100%">Add Sports to this Registration</button>
+        <button class="btn-profile-edit" id="btn-lookup-edit-trigger" data-action="toggle-lookup-edit" data-refid="${r.refId}" style="width:100%">Add Sports to this Registration</button>
         <div id="lookup-edit-form-wrap" style="display:none; margin-top: 1rem; text-align: left;">
           <h4 style="font-family:var(--font-m);font-size:.75rem;color:var(--q-gold);margin-bottom:1rem;text-transform:uppercase">// Select sports to add:</h4>
           <div style="display:grid;grid-template-columns: 1fr 1fr;gap:.8rem;margin-bottom:1.5rem;" id="lookup-sports-checkboxes"></div>
@@ -176,7 +176,7 @@ export async function lookupRegistration() {
             <div class="fee-row"><span class="fee-item">Total Sports Selected</span><span class="fee-val" id="lookup-edit-sports-count">0</span></div>
             <div class="fee-row"><span class="fee-item">Recalculated Fee</span><span class="fee-val" id="lookup-edit-sports-fee" style="color:var(--q-accent)">₹0</span></div>
           </div>
-          <button class="btn-auth-submit" id="btn-lookup-edit-save" onclick="saveLookupSports('${r.refId}')" style="width:100%">CONFIRM & SAVE SPORTS</button>
+          <button class="btn-auth-submit" id="btn-lookup-edit-save" data-action="save-lookup-sports" data-refid="${r.refId}" style="width:100%">CONFIRM & SAVE SPORTS</button>
         </div>
       </div>
     `;
@@ -232,7 +232,7 @@ export function toggleLookupEdit(refId) {
       const isRegistered = r.sports.includes(sport);
       return `
         <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:${isRegistered ? 'rgba(255,255,255,.4)' : '#fff'};cursor:pointer">
-          <input type="checkbox" value="${sport}" ${isRegistered ? 'checked disabled' : ''} onchange="updateLookupSportsFee('${r.accommodation ? 'yes' : 'no'}')">
+          <input type="checkbox" value="${sport}" ${isRegistered ? 'checked disabled' : ''} data-accom="${r.accommodation ? 'yes' : 'no'}" data-action="update-lookup-sports-fee">
           ${sport}
         </label>
       `;

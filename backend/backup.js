@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 const db = require('./database');
 const logger = require('./logger');
 
@@ -41,10 +41,16 @@ function executeUploadScript(backupFilePath) {
   const uploadScript = process.env.BACKUP_UPLOAD_SCRIPT;
   if (!uploadScript) return;
 
-  const command = `${uploadScript} "${backupFilePath}"`;
-  logger.info(`[Backup] Triggering post-backup script: ${command}`);
+  // Split by spaces but respect quotes to handle command and argument parsing safely
+  const parts = uploadScript.trim().match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+  if (parts.length === 0) return;
 
-  exec(command, (err, stdout, stderr) => {
+  const executable = parts[0].replace(/^"|"$/g, '');
+  const args = parts.slice(1).map(arg => arg.replace(/^"|"$/g, '')).concat(backupFilePath);
+
+  logger.info(`[Backup] Triggering post-backup script: ${executable} ${args.slice(0, -1).join(' ')} "${backupFilePath}"`);
+
+  execFile(executable, args, (err, stdout, stderr) => {
     if (err) {
       logger.error(`[Backup] Post-backup script execution failed: ${err.message}`, {
         error: err,

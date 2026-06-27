@@ -99,7 +99,12 @@ export async function apiCall(endpoint, method='GET', body=null) {
     return res;
   }
 
-  const opts = { method, headers: {} };
+  const opts = { 
+    method, 
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    } 
+  };
   const token = sessionStorage.getItem('quasarToken');
   if (token) opts.headers['x-user-token'] = token;
   
@@ -141,7 +146,13 @@ export async function apiCall(endpoint, method='GET', body=null) {
         continue;
       }
 
-      const result = await res.json();
+      let result;
+      try {
+        result = await res.json();
+      } catch (parseError) {
+        stopTopLoading();
+        return { success: false, errors: ['Invalid server response. Please try again.'] };
+      }
       stopTopLoading();
       return result;
     } catch(e) {

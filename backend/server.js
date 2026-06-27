@@ -7,7 +7,10 @@ const compression = require('compression');
 const path = require('path');
 const fs = require('fs');
 const logger = require('./logger');
+const multer = require('multer');
 const { clerkMiddleware } = require('@clerk/express');
+const db = require('./database');
+db.initDatabase();
 
 // ── Ensure uploads directory exists ──
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
@@ -82,8 +85,15 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://*.clerk.accounts.dev", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net", "https://unpkg.com"],
-      scriptSrcAttr: ["'unsafe-inline'"],
+      scriptSrc: [
+        "'self'",
+        ...(isProd ? [] : ["'unsafe-inline'", "'unsafe-eval'"]),
+        "https://*.clerk.accounts.dev",
+        "https://cdnjs.cloudflare.com",
+        "https://cdn.jsdelivr.net",
+        "https://unpkg.com"
+      ],
+      scriptSrcAttr: isProd ? ["'none'"] : ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
       imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://images.unsplash.com", "https://*.unsplash.com", "https://img.clerk.com"],
@@ -130,7 +140,7 @@ app.use(cors({
     }
   },
   methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'x-user-token', 'x-admin-token'],
+  allowedHeaders: ['Content-Type', 'x-user-token', 'x-admin-token', 'X-Requested-With', 'Authorization'],
   credentials: true
 }));
 
@@ -140,6 +150,14 @@ app.use((req, res, next) => {
   const contentType = req.headers['content-type'] || '';
   if (!contentType.includes('application/json') && !contentType.includes('multipart/form-data')) {
     return res.status(403).json({ success: false, message: 'Invalid Content-Type — JSON or multipart/form-data required' });
+  }
+
+  // Enforce custom request header to protect against CSRF (skip in test mode)
+  if (process.env.NODE_ENV !== 'test') {
+    const hasCustomHeader = req.headers['x-requested-with'] === 'XMLHttpRequest';
+    if (!hasCustomHeader) {
+      return res.status(403).json({ success: false, message: 'CSRF protection: missing or invalid custom header' });
+    }
   }
 
   const origin = req.headers['origin'];
@@ -196,17 +214,8 @@ if (process.env.NODE_ENV !== 'test') {
 // ─────────────────────────────────────────────
 //  ROUTERS
 // ─────────────────────────────────────────────
-const authRouter = require('./routes/auth');
-const regsRouter = require('./routes/registrations');
-const paysRouter = require('./routes/payments');
-const contactsRouter = require('./routes/contacts');
-const adminRouter = require('./routes/admin');
-
-app.use('/api/v1', authRouter);
-app.use('/api/v1', regsRouter);
-app.use('/api/v1', paysRouter);
-app.use('/api/v1', contactsRouter);
-app.use('/api/v1', adminRouter);
+const apiRouter = require('./routes/api');
+app.use('/api', apiRouter);
 
 // ─────────────────────────────────────────────
 //  SERVE FRONTEND
@@ -231,7 +240,6 @@ app.use((err, req, res, next) => {
     ip: req.ip
   });
 
-  const multer = require('multer');
   if (err instanceof multer.MulterError || err.message === 'Only image files are allowed!') {
     let msg = err.message;
     if (err.code === 'LIMIT_FILE_SIZE') {
@@ -253,7 +261,6 @@ app.use((err, req, res, next) => {
 // ─────────────────────────────────────────────
 //  LISTENER & SHUTDOWN HOOKS
 // ─────────────────────────────────────────────
-const db = require('./database');
 const PORT = process.env.PORT || 3000;
 let server;
 if (process.env.NODE_ENV !== 'test') {

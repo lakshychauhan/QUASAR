@@ -25,5 +25,9 @@ ENV PORT=3000
 # Expose the application port
 EXPOSE 3000
 
+# Health check to monitor application status
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3000/api/v1/health', r => process.exit(r.statusCode === 200 ? 0 : 1))"
+
 # Run the application
 CMD ["node", "backend/server.js"]

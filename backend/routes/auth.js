@@ -5,6 +5,7 @@ const db = require('../database');
 const logger = require('../logger');
 const { userAuth } = require('../middleware/auth');
 const { validate, updateProfileSchema } = require('../validation');
+const { safeParseJson } = require('../utils/helpers');
 
 // GET /api/auth/clerk-key — Fetch Clerk publishable key for frontend
 router.get('/auth/clerk-key', (req, res) => {
@@ -21,9 +22,17 @@ router.get('/auth/me', userAuth, (req, res) => {
   const regRows = db.prepare('SELECT * FROM registrations WHERE email = ?').all(user.email);
   const registrations = regRows.map(r => ({
     refId: r.refId,
-    sports: JSON.parse(r.sports),
+    name: r.name,
+    collegeId: r.collegeId,
+    college: r.college,
+    year: r.year,
+    email: r.email,
+    phone: r.phone,
+    sports: safeParseJson(r.sports),
+    accommodation: r.accommodation,
     fees: { sportFee: r.sportFee, accomFee: r.accomFee, total: r.totalFee },
-    status: r.status
+    status: r.status,
+    registeredAt: r.registeredAt
   }));
 
   const pRows = db.prepare(`

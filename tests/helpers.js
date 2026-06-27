@@ -40,6 +40,7 @@ function resetDatabase() {
   db.exec('DELETE FROM registrations');
   db.exec('DELETE FROM contacts');
   db.exec('DELETE FROM admin_sessions');
+  db.exec('DELETE FROM admin_lockout');
   // Keep users but clear test data
   db.exec('DELETE FROM users');
 }

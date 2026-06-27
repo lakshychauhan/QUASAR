@@ -31,145 +31,158 @@ db.pragma('temp_store = MEMORY');
 db.pragma('foreign_keys = ON');
 
 
-// Initialize schema
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY,
-    clerkId TEXT UNIQUE,
-    name TEXT NOT NULL,
-    email TEXT UNIQUE NOT NULL COLLATE NOCASE,
-    phone TEXT,
-    createdAt TEXT NOT NULL
-  );
+function initDatabase() {
+  // Initialize schema
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      clerkId TEXT UNIQUE,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+      phone TEXT,
+      createdAt TEXT NOT NULL
+    );
 
-  CREATE TABLE IF NOT EXISTS registrations (
-    id TEXT PRIMARY KEY,
-    refId TEXT UNIQUE NOT NULL,
-    userId TEXT NOT NULL,
-    name TEXT NOT NULL,
-    collegeId TEXT NOT NULL,
-    college TEXT NOT NULL,
-    year INTEGER NOT NULL,
-    email TEXT UNIQUE NOT NULL COLLATE NOCASE,
-    phone TEXT NOT NULL,
-    sports TEXT NOT NULL, -- JSON array of strings
-    accommodation INTEGER NOT NULL, -- 0 or 1
-    sportFee INTEGER NOT NULL,
-    accomFee INTEGER NOT NULL,
-    totalFee INTEGER NOT NULL,
-    status TEXT NOT NULL,
-    registeredAt TEXT NOT NULL,
-    FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE
-  );
+    CREATE TABLE IF NOT EXISTS registrations (
+      id TEXT PRIMARY KEY,
+      refId TEXT UNIQUE NOT NULL,
+      userId TEXT NOT NULL,
+      name TEXT NOT NULL,
+      collegeId TEXT NOT NULL,
+      college TEXT NOT NULL,
+      year INTEGER NOT NULL,
+      email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+      phone TEXT NOT NULL,
+      sports TEXT NOT NULL, -- JSON array of strings
+      accommodation INTEGER NOT NULL, -- 0 or 1
+      sportFee INTEGER NOT NULL,
+      accomFee INTEGER NOT NULL,
+      totalFee INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      registeredAt TEXT NOT NULL,
+      FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE
+    );
 
-  CREATE TABLE IF NOT EXISTS payments (
-    id TEXT PRIMARY KEY,
-    paymentId TEXT UNIQUE NOT NULL,
-    refId TEXT UNIQUE NOT NULL,
-    userId TEXT NOT NULL,
-    utr TEXT UNIQUE NOT NULL,
-    amount REAL NOT NULL,
-    mode TEXT NOT NULL,
-    paymentDate TEXT NOT NULL,
-    screenshotPath TEXT NOT NULL,
-    status TEXT NOT NULL,
-    submittedAt TEXT NOT NULL,
-    verifiedAt TEXT,
-    verifiedBy TEXT,
-    FOREIGN KEY(refId) REFERENCES registrations(refId) ON DELETE CASCADE,
-    FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE
-  );
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      paymentId TEXT UNIQUE NOT NULL,
+      refId TEXT UNIQUE NOT NULL,
+      userId TEXT NOT NULL,
+      utr TEXT UNIQUE NOT NULL,
+      amount REAL NOT NULL,
+      mode TEXT NOT NULL,
+      paymentDate TEXT NOT NULL,
+      screenshotPath TEXT NOT NULL,
+      status TEXT NOT NULL,
+      submittedAt TEXT NOT NULL,
+      verifiedAt TEXT,
+      verifiedBy TEXT,
+      FOREIGN KEY(refId) REFERENCES registrations(refId) ON DELETE CASCADE,
+      FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE
+    );
 
-  CREATE TABLE IF NOT EXISTS contacts (
-    id TEXT PRIMARY KEY,
-    ticketId TEXT UNIQUE NOT NULL,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL,
-    queryType TEXT NOT NULL,
-    message TEXT NOT NULL,
-    status TEXT NOT NULL,
-    submittedAt TEXT NOT NULL
-  );
+    CREATE TABLE IF NOT EXISTS contacts (
+      id TEXT PRIMARY KEY,
+      ticketId TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      queryType TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL,
+      submittedAt TEXT NOT NULL
+    );
 
-  CREATE TABLE IF NOT EXISTS admin_sessions (
-    token TEXT PRIMARY KEY,
-    username TEXT NOT NULL,
-    role TEXT NOT NULL,
-    createdAt INTEGER NOT NULL,
-    expiresAt INTEGER NOT NULL
-  );
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      role TEXT NOT NULL,
+      createdAt INTEGER NOT NULL,
+      expiresAt INTEGER NOT NULL
+    );
 
-  CREATE TABLE IF NOT EXISTS admins (
-    username TEXT PRIMARY KEY,
-    password TEXT NOT NULL,
-    role TEXT NOT NULL
-  );
+    CREATE TABLE IF NOT EXISTS admins (
+      username TEXT PRIMARY KEY,
+      password TEXT NOT NULL,
+      role TEXT NOT NULL
+    );
 
-  CREATE INDEX IF NOT EXISTS idx_registrations_user_id ON registrations(userId);
-  CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(userId);
-  CREATE INDEX IF NOT EXISTS idx_payments_ref_id ON payments(refId);
-  CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations(status);
+    CREATE TABLE IF NOT EXISTS admin_lockout (
+      username TEXT PRIMARY KEY,
+      failedAttempts INTEGER NOT NULL,
+      lockedUntil INTEGER NOT NULL
+    );
 
-  CREATE TRIGGER IF NOT EXISTS trg_users_insert_email_lowercase
-  AFTER INSERT ON users
-  FOR EACH ROW
-  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
-  BEGIN
-    UPDATE users SET email = LOWER(NEW.email) WHERE id = NEW.id;
-  END;
+    CREATE INDEX IF NOT EXISTS idx_registrations_user_id ON registrations(userId);
+    CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(userId);
+    CREATE INDEX IF NOT EXISTS idx_payments_ref_id ON payments(refId);
+    CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations(status);
+    CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status);
+    CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
+    CREATE INDEX IF NOT EXISTS idx_registrations_email ON registrations(email);
 
-  CREATE TRIGGER IF NOT EXISTS trg_users_update_email_lowercase
-  AFTER UPDATE OF email ON users
-  FOR EACH ROW
-  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
-  BEGIN
-    UPDATE users SET email = LOWER(NEW.email) WHERE id = NEW.id;
-  END;
+    CREATE TRIGGER IF NOT EXISTS trg_users_insert_email_lowercase
+    AFTER INSERT ON users
+    FOR EACH ROW
+    WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+    BEGIN
+      UPDATE users SET email = LOWER(NEW.email) WHERE id = NEW.id;
+    END;
 
-  CREATE TRIGGER IF NOT EXISTS trg_registrations_insert_email_lowercase
-  AFTER INSERT ON registrations
-  FOR EACH ROW
-  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
-  BEGIN
-    UPDATE registrations SET email = LOWER(NEW.email) WHERE id = NEW.id;
-  END;
+    CREATE TRIGGER IF NOT EXISTS trg_users_update_email_lowercase
+    AFTER UPDATE OF email ON users
+    FOR EACH ROW
+    WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+    BEGIN
+      UPDATE users SET email = LOWER(NEW.email) WHERE id = NEW.id;
+    END;
 
-  CREATE TRIGGER IF NOT EXISTS trg_registrations_update_email_lowercase
-  AFTER UPDATE OF email ON registrations
-  FOR EACH ROW
-  WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
-  BEGIN
-    UPDATE registrations SET email = LOWER(NEW.email) WHERE id = NEW.id;
-  END;
-`);
+    CREATE TRIGGER IF NOT EXISTS trg_registrations_insert_email_lowercase
+    AFTER INSERT ON registrations
+    FOR EACH ROW
+    WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+    BEGIN
+      UPDATE registrations SET email = LOWER(NEW.email) WHERE id = NEW.id;
+    END;
 
-// Ensure columns exist for existing databases (migrations)
-const migrations = [
-  'ALTER TABLE users ADD COLUMN clerkId TEXT',
-  'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)'
-];
-migrations.forEach(sql => {
-  try { db.exec(sql); } catch (e) { /* migration already run */ }
-});
+    CREATE TRIGGER IF NOT EXISTS trg_registrations_update_email_lowercase
+    AFTER UPDATE OF email ON registrations
+    FOR EACH ROW
+    WHEN NEW.email IS NOT NULL AND NEW.email != LOWER(NEW.email)
+    BEGIN
+      UPDATE registrations SET email = LOWER(NEW.email) WHERE id = NEW.id;
+    END;
+  `);
 
-// Seed default admin
-const adminUsername = process.env.ADMIN_USERNAME || 'admin';
-const adminPassword = process.env.ADMIN_PASSWORD || 'change-me-in-env';
-const hashedPassword = bcrypt.hashSync(adminPassword, 10);
+  // Ensure columns exist for existing databases (migrations)
+  const migrations = [
+    'ALTER TABLE users ADD COLUMN clerkId TEXT',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)'
+  ];
+  migrations.forEach(sql => {
+    try { db.exec(sql); } catch (e) { /* migration already run */ }
+  });
 
-db.prepare(`
-  INSERT INTO admins (username, password, role) 
-  VALUES (?, ?, ?)
-  ON CONFLICT(username) DO NOTHING
-`).run(adminUsername, hashedPassword, 'superadmin');
+  // Seed default admin
+  const adminUsername = process.env.ADMIN_USERNAME || 'admin';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'change-me-in-env';
+  const hashedPassword = bcrypt.hashSync(adminPassword, 10);
 
-// Only update the database password if it doesn't match the current .env value (prevents stale passwords)
-const adminRow = db.prepare('SELECT password FROM admins WHERE username = ?').get(adminUsername);
-if (adminRow && !bcrypt.compareSync(adminPassword, adminRow.password)) {
-  db.prepare('UPDATE admins SET password = ? WHERE username = ?').run(hashedPassword, adminUsername);
-  logger.info(`[Database] Updated admin password to match current .env configuration`, { username: adminUsername });
-} else {
-  logger.info(`[Database] Admin account is up-to-date`, { username: adminUsername });
+  db.prepare(`
+    INSERT INTO admins (username, password, role) 
+    VALUES (?, ?, ?)
+    ON CONFLICT(username) DO NOTHING
+  `).run(adminUsername, hashedPassword, 'superadmin');
+
+  // Only update the database password if it doesn't match the current .env value (prevents stale passwords)
+  const adminRow = db.prepare('SELECT password FROM admins WHERE username = ?').get(adminUsername);
+  if (adminRow && !bcrypt.compareSync(adminPassword, adminRow.password)) {
+    db.prepare('UPDATE admins SET password = ? WHERE username = ?').run(hashedPassword, adminUsername);
+    logger.info(`[Database] Updated admin password to match current .env configuration`, { username: adminUsername });
+  } else {
+    logger.info(`[Database] Admin account is up-to-date`, { username: adminUsername });
+  }
 }
+
+db.initDatabase = initDatabase;
 
 module.exports = db;

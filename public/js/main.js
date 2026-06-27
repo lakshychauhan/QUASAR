@@ -23,49 +23,10 @@ import {
 } from './payments.js';
 import { sendContact } from './contacts.js';
 
-// Bind imports to window so inline event handlers in HTML work correctly
-window.authLogin = authLogin;
-window.authSignup = authSignup;
-window.googleSignIn = googleSignIn;
-window.handleGoogleCredential = handleGoogleCredential;
-window.processGoogleUser = processGoogleUser;
-window.demoGoogleSignIn = demoGoogleSignIn;
-window.openAuthModal = openAuthModal;
-window.closeAuthModal = closeAuthModal;
-window.switchAuthTab = switchAuthTab;
-window.handleRegisterClick = handleRegisterClick;
-window.logOut = logOut;
-window.openProfileModal = openProfileModal;
-window.closeProfileModal = closeProfileModal;
-window.switchProfileTab = switchProfileTab;
-window.saveUserProfile = saveUserProfile;
-window.openAddSports = openAddSports;
-window.updateAddSportsFee = updateAddSportsFee;
-window.backToRegsList = backToRegsList;
-window.saveRegistrationSports = saveRegistrationSports;
-window.forgotPassword = forgotPassword;
-window.showLoginForm = showLoginForm;
-window.handleForgotSubmit = handleForgotSubmit;
-window.handleResetSubmit = handleResetSubmit;
-window.closeRegModal = closeRegModal;
 
-window.submitRegistration = submitRegistration;
-window.resetRegForm = resetRegForm;
-window.addSportsFromSuccessModal = addSportsFromSuccessModal;
-window.lookupRegistration = lookupRegistration;
-window.toggleLookupEdit = toggleLookupEdit;
-window.updateLookupSportsFee = updateLookupSportsFee;
-window.saveLookupSports = saveLookupSports;
-window.onSportToggle = onSportToggle;
-window.updateFee = updateFee;
-
-window.handleScreenshot = handleScreenshot;
-window.submitPayment = submitPayment;
-
-window.sendContact = sendContact;
 
 // --- MOBILE MENU DRAWER ---
-window.toggleMenu = function() {
+export function toggleMenu() {
   const navLinks = document.getElementById('nav-links');
   const hamburger = document.querySelector('.hamburger');
   if (navLinks) {
@@ -74,16 +35,16 @@ window.toggleMenu = function() {
       hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     }
   }
-};
+}
 
-window.closeMenu = function() {
+export function closeMenu() {
   const navLinks = document.getElementById('nav-links');
   const hamburger = document.querySelector('.hamburger');
   if (navLinks) navLinks.classList.remove('open');
   if (hamburger) {
     hamburger.setAttribute('aria-expanded', 'false');
   }
-};
+}
 
 // Close mobile menu on outside clicks
 document.addEventListener('click', function (event) {
@@ -92,30 +53,12 @@ document.addEventListener('click', function (event) {
   if (navLinks && hamburger && navLinks.classList.contains('open') && 
       !hamburger.contains(event.target) && 
       !navLinks.contains(event.target)) {
-    window.closeMenu();
+    closeMenu();
   }
 });
 
-// --- PASSWORD VISIBILITY TOGGLE ---
-window.togglePasswordVisibility = function(inputId, button) {
-  const input = document.getElementById(inputId);
-  if (!input) return;
-  const eye = button.querySelector('.eye-icon');
-  const eyeSlash = button.querySelector('.eye-icon-slash');
-  
-  if (input.type === 'password') {
-    input.type = 'text';
-    if (eye) eye.style.display = 'none';
-    if (eyeSlash) eyeSlash.style.display = 'block';
-  } else {
-    input.type = 'password';
-    if (eye) eye.style.display = 'block';
-    if (eyeSlash) eyeSlash.style.display = 'none';
-  }
-};
-
 // --- SCHEDULE ACCORDION ---
-window.toggleDay = function(h) {
+export function toggleDay(h) {
   const c=h.nextElementSibling, t=h.querySelector('.day-toggle'), isOpen=c.classList.contains('open');
   document.querySelectorAll('.day-content').forEach(x=>x.classList.remove('open'));
   document.querySelectorAll('.day-toggle').forEach(x=>x.classList.remove('open'));
@@ -125,10 +68,10 @@ window.toggleDay = function(h) {
     t.classList.add('open');
     h.setAttribute('aria-expanded', 'true');
   }
-};
+}
 
 // --- COLLEGE OTHER DETECTOR ---
-window.handleCollegeChange = function(input) {
+export function handleCollegeChange(input) {
   const otherInput = document.getElementById('reg-college-other');
   if (!otherInput) return;
   if(input.value === 'Other (Academy / Club)') {
@@ -140,7 +83,7 @@ window.handleCollegeChange = function(input) {
     otherInput.value = '';
     otherInput.required = false;
   }
-};
+}
 
 // --- COUNTDOWN TIMER ---
 function updateCD() {
@@ -207,13 +150,41 @@ function initGalleryCarousel() {
   var dotEls = dotsEl.querySelectorAll('.gdot');
   var startTime = performance.now();
   var totalDuration = 28000;
+  var rAFId = null;
+  var isCarouselVisible = true;
+  var isTabActive = true;
+
   function updateDots(){
+    rAFId = requestAnimationFrame(updateDots);
     var elapsed = (performance.now() - startTime) % totalDuration;
     var idx = Math.floor((elapsed / totalDuration) * CARDS.length) % CARDS.length;
     dotEls.forEach(function(d,i){ d.classList.toggle('active', i===idx); });
-    requestAnimationFrame(updateDots);
   }
-  updateDots();
+
+  function startLoop() {
+    if (rAFId) return;
+    rAFId = requestAnimationFrame(updateDots);
+  }
+
+  function stopLoop() {
+    if (rAFId) {
+      cancelAnimationFrame(rAFId);
+      rAFId = null;
+    }
+  }
+
+  var obs = new IntersectionObserver(function(entries) {
+    isCarouselVisible = entries[0].isIntersecting;
+    isCarouselVisible && isTabActive ? startLoop() : stopLoop();
+  }, { threshold: 0.01 });
+  obs.observe(track);
+
+  document.addEventListener('visibilitychange', function() {
+    isTabActive = !document.hidden;
+    isCarouselVisible && isTabActive ? startLoop() : stopLoop();
+  });
+
+  startLoop();
 }
 
 // ═══ FILM GRAIN GENERATOR ═══
@@ -245,18 +216,27 @@ function initFilmGrain() {
     isVisible && isTabActive ? start() : stop();
   });
 
+  // Pre-generate 10 frames of grain data to save CPU cycles
+  var grainFrames = [];
+  var NUM_FRAMES = 10;
+  for (var f = 0; f < NUM_FRAMES; f++) {
+    var id = ctx.createImageData(W, H);
+    var d = id.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var v = (Math.random() * 255) | 0;
+      d[i] = v; d[i+1] = v; d[i+2] = v; d[i+3] = 255;
+    }
+    grainFrames.push(id);
+  }
+  var currentFrameIndex = 0;
+
   function grain(now) {
     grainId = requestAnimationFrame(grain);
     if (now - lastFrame < FRAME_INTERVAL) return;
     lastFrame = now;
 
-    var id = ctx.createImageData(W, H);
-    var d = id.data;
-    for (var i = 0; i < d.length; i += 4) {
-      var v = Math.random() * 255 | 0;
-      d[i] = v; d[i+1] = v; d[i+2] = v; d[i+3] = 255;
-    }
-    ctx.putImageData(id, 0, 0);
+    ctx.putImageData(grainFrames[currentFrameIndex], 0, 0);
+    currentFrameIndex = (currentFrameIndex + 1) % NUM_FRAMES;
   }
 
   function start() {
@@ -280,12 +260,7 @@ function initEventListeners() {
   // Close modals on overlay click
   document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{
     if(e.target===o) {
-      if (typeof window.closeRegModal === 'function') {
-        window.closeRegModal();
-      } else {
-        o.classList.remove('active');
-        if (window.unlockScroll) window.unlockScroll();
-      }
+      closeRegModal();
     }
   }));
 
@@ -307,9 +282,9 @@ function initEventListeners() {
   document.querySelectorAll('.auth-overlay').forEach(o=>o.addEventListener('click',e=>{
     if(e.target===o) {
       if(o.id==='auth-modal') {
-        if (typeof window.closeAuthModal === 'function') window.closeAuthModal();
+        closeAuthModal();
       } else if(o.id==='profile-modal') {
-        if (typeof window.closeProfileModal === 'function') window.closeProfileModal();
+        closeProfileModal();
       }
     }
   }));
@@ -321,9 +296,152 @@ function initEventListeners() {
     });
   });
 
+  // Day headers click to accordion toggle
+  document.querySelectorAll('.day-header').forEach(header => {
+    header.addEventListener('click', () => {
+      toggleDay(header);
+    });
+  });
+
+  // College change change/input listeners
+  const collegeInput = document.getElementById('reg-college');
+  if (collegeInput) {
+    const handleCollegeChangeLocal = () => handleCollegeChange(collegeInput);
+    collegeInput.addEventListener('change', handleCollegeChangeLocal);
+    collegeInput.addEventListener('input', handleCollegeChangeLocal);
+  }
+
+  // Payment screenshot file input change listener
+  const payScreenshotInput = document.getElementById('pay-screenshot');
+  if (payScreenshotInput) {
+    payScreenshotInput.addEventListener('change', (e) => {
+      handleScreenshot(e.target);
+    });
+  }
+
+  // Dynamic sports checkboxes change listeners (profile add sports & lookup edit sports)
+  const pSportsContainer = document.getElementById('p-sports-checkboxes');
+  if (pSportsContainer) {
+    pSportsContainer.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"]');
+      if (cb) {
+        const accom = cb.getAttribute('data-accom');
+        updateAddSportsFee(accom);
+      }
+    });
+  }
+
+  const lookupSportsContainer = document.getElementById('lookup-sports-checkboxes');
+  if (lookupSportsContainer) {
+    lookupSportsContainer.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"]');
+      if (cb) {
+        const accom = cb.getAttribute('data-accom');
+        updateLookupSportsFee(accom);
+      }
+    });
+  }
+
+  // Submit forms listeners
+  const registrationForm = document.getElementById('registration-form');
+  if (registrationForm) {
+    registrationForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitRegistration();
+    });
+  }
+
+  const paymentForm = document.getElementById('payment-form');
+  if (paymentForm) {
+    paymentForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitPayment();
+    });
+  }
+
+  const lookupForm = document.getElementById('lookup-form');
+  if (lookupForm) {
+    lookupForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      lookupRegistration();
+    });
+  }
+
+  const profileDetailsForm = document.getElementById('profile-details-form');
+  if (profileDetailsForm) {
+    profileDetailsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveUserProfile();
+    });
+  }
+
+  const addSportsForm = document.getElementById('p-add-sports-form');
+  if (addSportsForm) {
+    addSportsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveRegistrationSports();
+    });
+  }
+
+  const contactForm = document.getElementById('contact-form');
+  if (contactForm) {
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendContact();
+    });
+  }
+
+  // Global event delegation for clicks on elements with data-action
+  document.addEventListener('click', e => {
+    const actionEl = e.target.closest('[data-action]');
+    if (!actionEl) return;
+
+    const action = actionEl.getAttribute('data-action');
+    const target = actionEl.getAttribute('data-target');
+    const tab = actionEl.getAttribute('data-tab');
+    const refId = actionEl.getAttribute('data-refid');
+
+    if (action === 'close-menu') {
+      closeMenu();
+    } else if (action === 'toggle-menu') {
+      toggleMenu();
+    } else if (action === 'scroll-to') {
+      if (window.smoothScrollTo) window.smoothScrollTo(target);
+    } else if (action === 'register-click') {
+      handleRegisterClick();
+    } else if (action === 'open-auth-modal') {
+      openAuthModal(tab || 'login');
+    } else if (action === 'close-auth-modal') {
+      closeAuthModal();
+    } else if (action === 'close-profile-modal') {
+      closeProfileModal();
+    } else if (action === 'switch-profile-tab') {
+      switchProfileTab(tab);
+    } else if (action === 'logout') {
+      logOut();
+    } else if (action === 'open-profile-modal') {
+      openProfileModal();
+    } else if (action === 'close-reg-modal') {
+      closeRegModal();
+    } else if (action === 'add-sports-success') {
+      addSportsFromSuccessModal();
+    } else if (action === 'back-to-regs') {
+      backToRegsList();
+    } else if (action === 'open-add-sports') {
+      openAddSports(refId);
+    } else if (action === 'toggle-lookup-edit') {
+      toggleLookupEdit(refId);
+    } else if (action === 'save-lookup-sports') {
+      saveLookupSports(refId);
+    } else if (action === 'trigger-screenshot') {
+      const input = document.getElementById('pay-screenshot');
+      if (input) input.click();
+    }
+  });
+
   // Keyboard interactions setup
   const setupKeyboardInteractions = () => {
-    document.querySelectorAll('a[onclick], span[onclick], div[onclick], .sport-card').forEach(el => {
+    document.querySelectorAll('a[data-action], span[data-action], div[data-action], .sport-card').forEach(el => {
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
       if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
       
@@ -341,8 +459,16 @@ function initEventListeners() {
 
   setupKeyboardInteractions();
 
+  let keyboardTimeout = null;
   const mutationObserver = new MutationObserver(() => {
-    setupKeyboardInteractions();
+    if (keyboardTimeout) clearTimeout(keyboardTimeout);
+    keyboardTimeout = setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => setupKeyboardInteractions());
+      } else {
+        setupKeyboardInteractions();
+      }
+    }, 250);
   });
   mutationObserver.observe(document.body, { childList: true, subtree: true });
 }

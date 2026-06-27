@@ -146,7 +146,7 @@
     <div id="qb-box">
       <div id="qb-lines"></div>
       <span id="qb-cursor"></span>
-      <button id="qb-skip-btn" onclick="window.QuasarBoot.skip()">SKIP (PRESS ANY KEY) ➔</button>
+      <button id="qb-skip-btn">SKIP (PRESS ANY KEY) ➔</button>
     </div>
   `;
 
@@ -206,6 +206,12 @@
   function init() {
     document.body.style.overflow = 'hidden';
     document.body.appendChild(overlay);
+    const skipBtn = document.getElementById('qb-skip-btn');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', function () {
+        window.QuasarBoot.skip();
+      });
+    }
     document.addEventListener('keydown', handleKeyDown);
     setTimeout(run, 200);
   }

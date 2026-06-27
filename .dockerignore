@@ -3,23 +3,19 @@ node_modules/
 npm-debug.log
 
 # Databases & Backups
-backend/quasar.db
-backend/quasar.db-shm
-backend/quasar.db-wal
+*.db*
 backend/backups/
 
 # Logs & Uploads
-backend/logs/*.log
-backend/uploads/*
-tests/tmp/
+backend/logs/
+backend/uploads/
+tests/
+coverage/
 
 # Version Control & Local Environments
 .git/
 .env
-.env.local
-.env.development
-.env.production
-.env.staging
+.env.*
 .gitignore
 Dockerfile
 .dockerignore

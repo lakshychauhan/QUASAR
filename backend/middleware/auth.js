@@ -1,4 +1,5 @@
 const db = require('../database');
+const logger = require('../logger');
 
 const { getAuth } = require('@clerk/express');
 const { v4: uuidv4 } = require('uuid');
@@ -62,7 +63,7 @@ async function userAuth(req, res, next) {
     req.user = user;
     next();
   } catch (error) {
-    console.error('[Auth Middleware] Clerk auth error:', error);
+    logger.error('[Auth Middleware] Clerk auth error:', error);
     return res.status(401).json({ success: false, message: 'Invalid or expired session. Please login again.' });
   }
 }

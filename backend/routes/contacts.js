@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
 
@@ -14,7 +15,7 @@ router.post('/contact', submitLimiter, validate(contactSchema), (req, res) => {
 
   const contact = {
     id: uuidv4(),
-    ticketId: 'TKT-' + Math.random().toString(36).toUpperCase().substr(2, 6),
+    ticketId: 'TKT-' + crypto.randomBytes(6).toString('hex').toUpperCase().slice(0, 6),
     name: name.trim(),
     email: email.toLowerCase().trim(),
     queryType: queryType || 'General Enquiry',

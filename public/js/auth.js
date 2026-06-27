@@ -111,20 +111,7 @@ export async function initClerk() {
     const modal = document.getElementById('auth-modal');
     const container = document.getElementById('clerk-auth-container');
     if (modal && modal.classList.contains('active') && container) {
-      container.innerHTML = '';
-      setTimeout(() => {
-        if (currentAuthTab === 'signup') {
-          window.Clerk.mountSignUp(container, {
-            appearance: CLERK_APPEARANCE,
-            routing: 'virtual'
-          });
-        } else {
-          window.Clerk.mountSignIn(container, {
-            appearance: CLERK_APPEARANCE,
-            routing: 'virtual'
-          });
-        }
-      }, 50);
+      mountClerkAuth(container);
     }
 
     window.Clerk.addListener(({ user, session }) => {
@@ -151,6 +138,41 @@ export async function initClerk() {
   clerkInitializing = false;
 }
 
+function mountClerkAuth(container) {
+  if (!window.Clerk || !window.Clerk.loaded) return;
+
+  // Explicit check: if user session is already active, skip mounting, update UI and close modal
+  if (window.Clerk.user) {
+    const user = window.Clerk.user;
+    const localUser = {
+      id: user.id,
+      name: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'User',
+      email: user.primaryEmailAddress?.emailAddress || '',
+      phone: user.primaryPhoneNumber?.phoneNumber || '',
+      provider: 'clerk'
+    };
+    sessionStorage.setItem('quasarToken', window.Clerk.session?.id || 'clerk_session');
+    sessionStorage.setItem('quasarUser', JSON.stringify(localUser));
+    updateAuthUI();
+    refreshUserData();
+    closeAuthModal();
+    return;
+  }
+
+  container.innerHTML = '';
+  if (currentAuthTab === 'signup') {
+    window.Clerk.mountSignUp(container, {
+      appearance: CLERK_APPEARANCE,
+      routing: 'virtual'
+    });
+  } else {
+    window.Clerk.mountSignIn(container, {
+      appearance: CLERK_APPEARANCE,
+      routing: 'virtual'
+    });
+  }
+}
+
 export function openAuthModal(tab) {
   if (tab) {
     currentAuthTab = tab;
@@ -168,20 +190,7 @@ export function openAuthModal(tab) {
   const container = document.getElementById('clerk-auth-container');
   if (container) {
     if (window.Clerk && window.Clerk.loaded) {
-      container.innerHTML = '';
-      setTimeout(() => {
-        if (currentAuthTab === 'signup') {
-          window.Clerk.mountSignUp(container, {
-            appearance: CLERK_APPEARANCE,
-            routing: 'virtual'
-          });
-        } else {
-          window.Clerk.mountSignIn(container, {
-            appearance: CLERK_APPEARANCE,
-            routing: 'virtual'
-          });
-        }
-      }, 50);
+      mountClerkAuth(container);
     } else {
       container.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;color:#ffb300;font-family:Rajdhani,sans-serif;font-weight:600;font-size:1rem;letter-spacing:1px;text-align:center;">
@@ -194,6 +203,16 @@ export function openAuthModal(tab) {
           <div style="width:30px;height:30px;border:3px solid rgba(255,179,0,0.15);border-top-color:#ffb300;border-radius:50%;animation:modalSpin 0.8s linear infinite;"></div>
           <span>INITIALIZING SECURE SESSION...</span>
         </div>`;
+      // Load and mount once ready to prevent race condition
+      initClerk().then(() => {
+        if (window.Clerk && window.Clerk.loaded) {
+          const activeContainer = document.getElementById('clerk-auth-container');
+          const activeModal = document.getElementById('auth-modal');
+          if (activeModal && activeModal.classList.contains('active') && activeContainer) {
+            mountClerkAuth(activeContainer);
+          }
+        }
+      });
     }
   }
 }
@@ -229,9 +248,9 @@ function closeMenu() {
   }
 }
 
-export async function authLogin() { openAuthModal(); }
-export async function authSignup() { openAuthModal(); }
-export function googleSignIn() { openAuthModal(); }
+export async function authLogin() { openAuthModal('login'); }
+export async function authSignup() { openAuthModal('signup'); }
+export function googleSignIn() { openAuthModal('login'); }
 export function handleGoogleCredential() {}
 export function processGoogleUser() {}
 export function demoGoogleSignIn() {}
@@ -249,10 +268,10 @@ export function updateAuthUI() {
     const initial = user.name.charAt(0).toUpperCase();
     area.innerHTML = `
       <div class="nav-user-badge">
-        <div class="nav-user-avatar" onclick="openProfileModal()" style="cursor:pointer" title="View Profile">${esc(initial)}</div>
-        <span class="nav-user-name" onclick="openProfileModal()" style="cursor:pointer" title="View Profile">${esc(user.name.split(' ')[0])}</span>
-        <button class="btn-profile-edit" onclick="openProfileModal()">EDIT</button>
-        <button class="btn-logout" onclick="logOut()">LOGOUT</button>
+        <div class="nav-user-avatar" data-action="open-profile-modal" style="cursor:pointer" title="View Profile">${esc(initial)}</div>
+        <span class="nav-user-name" data-action="open-profile-modal" style="cursor:pointer" title="View Profile">${esc(user.name.split(' ')[0])}</span>
+        <button class="btn-profile-edit" data-action="open-profile-modal">EDIT</button>
+        <button class="btn-logout" data-action="logout">LOGOUT</button>
       </div>`;
     if (guard) guard.classList.add('hidden');
     const regEmail = document.getElementById('reg-email');
@@ -263,7 +282,7 @@ export function updateAuthUI() {
     if (regName && !regName.value) regName.value = user.name || '';
     checkPaymentVisibility();
   } else {
-    area.innerHTML = '<button class="nav-cta" id="nav-cta-btn" onclick="handleRegisterClick()">Login / Register</button>';
+    area.innerHTML = '<button class="nav-cta" id="nav-cta-btn" data-action="register-click">Login / Register</button>';
     if (guard) guard.classList.remove('hidden');
     if (paymentSection) paymentSection.classList.remove('visible');
     const payNavLink = document.getElementById('nav-pay-link');
@@ -448,7 +467,7 @@ export function renderUserRegistrations() {
     else if(r.status === 'payment_rejected') { statusClass = ''; statusLabel = 'Rejected'; }
     
     const canEdit = (r.status !== 'confirmed' && r.status !== 'payment_submitted');
-    const editBtn = canEdit ? `<button class="btn-profile-edit" onclick="openAddSports('${esc(r.refId)}')" style="margin-top:.5rem;width:100%">Add Sports</button>` : '';
+    const editBtn = canEdit ? `<button class="btn-profile-edit" data-action="open-add-sports" data-refid="${esc(r.refId)}" style="margin-top:.5rem;width:100%">Add Sports</button>` : '';
 
     return `
       <div class="p-reg-card">
@@ -528,7 +547,7 @@ export function openAddSports(refId) {
       const isRegistered = r.sports.includes(sport);
       return `
         <label style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:${isRegistered ? 'rgba(255,255,255,.4)' : '#fff'};cursor:pointer">
-          <input type="checkbox" value="${sport}" ${isRegistered ? 'checked disabled' : ''} onchange="window.updateAddSportsFee('${r.accommodation ? 'yes' : 'no'}')">
+          <input type="checkbox" value="${sport}" ${isRegistered ? 'checked disabled' : ''} data-accom="${r.accommodation ? 'yes' : 'no'}" data-action="update-add-sports-fee">
           ${sport}
         </label>
       `;

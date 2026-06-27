@@ -34,38 +34,60 @@ const generalLimiter = process.env.NODE_ENV === 'test' ? mockLimiter() : rateLim
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
-const adminAttempts = new Map(); // username → { count, lockedUntil }
-
 function recordFailedAdminLogin(username) {
   const key = username.toLowerCase().trim();
-  const entry = adminAttempts.get(key) || { count: 0, lockedUntil: 0 };
-  entry.count += 1;
-  if (entry.count >= MAX_FAILED_ATTEMPTS) {
-    entry.lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
+  try {
+    const row = db.prepare('SELECT * FROM admin_lockout WHERE username = ?').get(key);
+    if (!row) {
+      db.prepare('INSERT INTO admin_lockout (username, failedAttempts, lockedUntil) VALUES (?, 1, 0)').run(key);
+      return { count: 1, lockedUntil: 0 };
+    } else {
+      const count = row.failedAttempts + 1;
+      let lockedUntil = row.lockedUntil;
+      if (count >= MAX_FAILED_ATTEMPTS) {
+        lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
+      }
+      db.prepare('UPDATE admin_lockout SET failedAttempts = ?, lockedUntil = ? WHERE username = ?').run(count, lockedUntil, key);
+      return { count, lockedUntil };
+    }
+  } catch (err) {
+    logger.error(`[RateLimiter] Failed to record failed admin login: ${err.message}`, { error: err });
+    return { count: 1, lockedUntil: 0 };
   }
-  adminAttempts.set(key, entry);
-  return entry;
 }
 
 function clearFailedAdminLogins(username) {
-  adminAttempts.delete(username.toLowerCase().trim());
+  const key = username.toLowerCase().trim();
+  try {
+    db.prepare('DELETE FROM admin_lockout WHERE username = ?').run(key);
+  } catch (err) {
+    logger.error(`[RateLimiter] Failed to clear failed admin logins: ${err.message}`, { error: err });
+  }
 }
 
 function getAdminLockStatus(username) {
   const key = username.toLowerCase().trim();
-  const entry = adminAttempts.get(key);
-  if (!entry) return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
-  // If lock has expired, clear it
-  if (entry.lockedUntil && Date.now() > entry.lockedUntil) {
-    adminAttempts.delete(key);
+  try {
+    const row = db.prepare('SELECT * FROM admin_lockout WHERE username = ?').get(key);
+    if (!row) return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
+
+    // If lock has expired, clear it
+    if (row.lockedUntil && Date.now() > row.lockedUntil) {
+      db.prepare('DELETE FROM admin_lockout WHERE username = ?').run(key);
+      return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
+    }
+
+    if (row.failedAttempts >= MAX_FAILED_ATTEMPTS) {
+      const remainingMs = row.lockedUntil - Date.now();
+      const remainingMin = Math.ceil(remainingMs / 60000);
+      return { locked: true, remainingMin };
+    }
+
+    return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS - row.failedAttempts };
+  } catch (err) {
+    logger.error(`[RateLimiter] Failed to get admin lock status: ${err.message}`, { error: err });
     return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
   }
-  if (entry.count >= MAX_FAILED_ATTEMPTS) {
-    const remainingMs = entry.lockedUntil - Date.now();
-    const remainingMin = Math.ceil(remainingMs / 60000);
-    return { locked: true, remainingMin };
-  }
-  return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS - entry.count };
 }
 
 function cleanupExpiredSessions() {
@@ -83,14 +105,16 @@ function cleanupExpiredSessions() {
 // Periodically clean up stale entries to prevent memory leaks (skip in tests to avoid open handles)
 if (process.env.NODE_ENV !== 'test') {
   setInterval(() => {
-    const now = Date.now();
-
-    for (const [key, entry] of adminAttempts) {
-      if (!entry.lockedUntil || now > entry.lockedUntil) {
-        adminAttempts.delete(key);
-      }
+    try {
+      const now = Date.now();
+      // Clean up locked entries whose duration has passed
+      db.prepare('DELETE FROM admin_lockout WHERE lockedUntil > 0 AND ? > lockedUntil').run(now);
+      // Clean up single un-locked failed attempts to prevent table growth over time
+      db.prepare('DELETE FROM admin_lockout WHERE lockedUntil = 0').run();
+      cleanupExpiredSessions();
+    } catch (err) {
+      logger.error(`[RateLimiter] Failed to clean up expired lockout entries: ${err.message}`, { error: err });
     }
-    cleanupExpiredSessions();
   }, 60 * 60 * 1000); // Cleanup every hour
 }
 

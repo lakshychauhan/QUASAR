@@ -42,19 +42,19 @@
 <nav id="main-nav">
   <a href="#hero" class="nav-logo">QUASAR</a>
   <ul class="nav-links" id="nav-links">
-    <li><a href="#sports" onclick="closeMenu()">Sports</a></li>
-    <li><a href="#schedule" onclick="closeMenu()">Schedule</a></li>
-    <li><a href="#pricing" onclick="closeMenu()">Pricing</a></li>
-    <li><a href="#register" onclick="closeMenu()">Register</a></li>
-    <li><a href="#payment" onclick="closeMenu()" class="nav-pay-link" id="nav-pay-link">Payment</a></li>
-    <li><a href="#lookup" onclick="closeMenu()">My Registration</a></li>
-    <li><a href="#contact" onclick="closeMenu()">Contact</a></li>
+    <li><a href="#sports" data-action="close-menu">Sports</a></li>
+    <li><a href="#schedule" data-action="close-menu">Schedule</a></li>
+    <li><a href="#pricing" data-action="close-menu">Pricing</a></li>
+    <li><a href="#register" data-action="close-menu">Register</a></li>
+    <li><a href="#payment" data-action="close-menu" class="nav-pay-link" id="nav-pay-link">Payment</a></li>
+    <li><a href="#lookup" data-action="close-menu">My Registration</a></li>
+    <li><a href="#contact" data-action="close-menu">Contact</a></li>
   </ul>
   <div style="display:flex;gap:1rem;align-items:center">
     <div id="nav-auth-area">
-      <button class="nav-cta" id="nav-cta-btn" onclick="handleRegisterClick()">Login / Register</button>
+      <button class="nav-cta" id="nav-cta-btn" data-action="register-click">Login / Register</button>
     </div>
-    <div class="hamburger" onclick="toggleMenu()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleMenu();}" aria-label="Menu" role="button" tabindex="0" aria-expanded="false" aria-controls="nav-links">
+    <div class="hamburger" data-action="toggle-menu" aria-label="Menu" role="button" tabindex="0" aria-expanded="false" aria-controls="nav-links">
       <span></span><span></span><span></span>
     </div>
   </div>
@@ -96,10 +96,10 @@
     <p class="hero-place">📍 BKBIET Pilani, Rajasthan - 333031</p>
     <!-- Terminal-style menu brackets -->
     <div class="hero-menu-brackets">
-      <span class="hmb-item" onclick="smoothScrollTo('sports')" tabindex="0" role="button">&gt; EVENTS</span>
-      <span class="hmb-item" onclick="smoothScrollTo('schedule')" tabindex="0" role="button">&gt; SCHEDULE</span>
-      <span class="hmb-item amber" onclick="smoothScrollTo('register')" tabindex="0" role="button">&gt; REGISTER</span>
-      <span class="hmb-item" onclick="smoothScrollTo('lookup')" tabindex="0" role="button">&gt; MY STATUS</span>
+      <span class="hmb-item" data-action="scroll-to" data-target="sports" tabindex="0" role="button">&gt; EVENTS</span>
+      <span class="hmb-item" data-action="scroll-to" data-target="schedule" tabindex="0" role="button">&gt; SCHEDULE</span>
+      <span class="hmb-item amber" data-action="scroll-to" data-target="register" tabindex="0" role="button">&gt; REGISTER</span>
+      <span class="hmb-item" data-action="scroll-to" data-target="lookup" tabindex="0" role="button">&gt; MY STATUS</span>
     </div>
     <div class="hero-cta-group">
       <a href="#register" class="btn-primary">Register Now</a>
@@ -177,7 +177,7 @@
   </div>
   <div class="schedule-grid">
     <div class="schedule-day reveal">
-      <div class="day-header" onclick="toggleDay(this)" role="button" tabindex="0" aria-expanded="true" aria-controls="day1-content">
+      <div class="day-header" role="button" tabindex="0" aria-expanded="true" aria-controls="day1-content">
         <div><div class="day-num">DAY 01</div><div class="day-date">Saturday • 4 October 2026</div></div>
         <div class="day-toggle">+</div>
       </div>
@@ -193,7 +193,7 @@
       </div>
     </div>
     <div class="schedule-day reveal">
-      <div class="day-header" onclick="toggleDay(this)" role="button" tabindex="0" aria-expanded="false" aria-controls="day2-content">
+      <div class="day-header" role="button" tabindex="0" aria-expanded="false" aria-controls="day2-content">
         <div><div class="day-num">DAY 02</div><div class="day-date">Sunday • 5 October 2026</div></div>
         <div class="day-toggle">+</div>
       </div>
@@ -209,7 +209,7 @@
       </div>
     </div>
     <div class="schedule-day reveal">
-      <div class="day-header" onclick="toggleDay(this)" role="button" tabindex="0" aria-expanded="false" aria-controls="day3-content">
+      <div class="day-header" role="button" tabindex="0" aria-expanded="false" aria-controls="day3-content">
         <div><div class="day-num">DAY 03</div><div class="day-date">Monday • 6 October 2026</div></div>
         <div class="day-toggle">+</div>
       </div>
@@ -225,7 +225,7 @@
       </div>
     </div>
     <div class="schedule-day reveal">
-      <div class="day-header" onclick="toggleDay(this)" role="button" tabindex="0" aria-expanded="false" aria-controls="day4-content">
+      <div class="day-header" role="button" tabindex="0" aria-expanded="false" aria-controls="day4-content">
         <div><div class="day-num">DAY 04</div><div class="day-date">Tuesday • 7 October 2026</div></div>
         <div class="day-toggle">+</div>
       </div>
@@ -259,7 +259,7 @@
         <li>Entry for 1 sport event</li><li>Athlete ID & kit access</li>
         <li>Event certificate</li><li>Add more sports @ ₹800 each</li>
       </ul>
-      <br><button class="btn-primary" style="width:100%;margin-top:1rem;font-size:1rem" onclick="smoothScrollTo('register')">Register ➔</button>
+      <br><button class="btn-primary" style="width:100%;margin-top:1rem;font-size:1rem" data-action="scroll-to" data-target="register">Register ➔</button>
     </div>
     <div class="price-card featured reveal">
       <span class="price-icon">🛏️</span>
@@ -271,7 +271,7 @@
         <li>4 nights on-campus stay</li><li>Oct 4-7 accommodation</li>
         <li>Hostel/dorm facility</li><li>Mess access (charges extra)</li>
       </ul>
-      <br><button class="btn-primary" style="width:100%;margin-top:1rem;font-size:1rem" onclick="smoothScrollTo('register')">Book Now ➔</button>
+      <br><button class="btn-primary" style="width:100%;margin-top:1rem;font-size:1rem" data-action="scroll-to" data-target="register">Book Now ➔</button>
     </div>
     <div class="price-card reveal">
       <span class="price-icon">₹</span>
@@ -283,7 +283,7 @@
         <li>Paid directly at campus</li><li>Approx ₹125/day</li>
         <li>Breakfast, Lunch & Dinner</li><li>Pre-booking recommended</li>
       </ul>
-      <br><button class="btn-outline" style="width:100%;margin-top:1rem;font-size:1rem" onclick="smoothScrollTo('contact')">Enquire ➔</button>
+      <br><button class="btn-outline" style="width:100%;margin-top:1rem;font-size:1rem" data-action="scroll-to" data-target="contact">Enquire ➔</button>
     </div>
   </div>
 </section>
@@ -295,13 +295,13 @@
     <h2 class="section-title">PLAYER <span class="accent">REGISTRATION</span></h2>
   </div>
   <div class="reg-container">
-    <form class="reg-form reveal" style="position:relative" onsubmit="event.preventDefault(); submitRegistration();">
+    <form class="reg-form reveal" id="registration-form" style="position:relative">
       <!-- Auth Guard Overlay -->
       <div class="reg-auth-guard" id="reg-auth-guard">
         <span class="reg-auth-guard-icon">= </span>
         <span class="reg-auth-guard-title">LOGIN REQUIRED</span>
         <p class="reg-auth-guard-text">You need to create an account or login<br>before you can register for sports events.</p>
-        <button class="btn-auth-guard" type="button" onclick="openAuthModal('signup')">LOGIN / SIGN UP</button>
+        <button class="btn-auth-guard" type="button" data-action="open-auth-modal" data-tab="signup">LOGIN / SIGN UP</button>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -314,7 +314,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">College / Institution Name *</label>
-          <input class="form-input" type="text" id="reg-college" list="college-list" placeholder="Search or type your college name" autocomplete="off" onchange="handleCollegeChange(this)" oninput="handleCollegeChange(this)">
+          <input class="form-input" type="text" id="reg-college" list="college-list" placeholder="Search or type your college name" autocomplete="off">
           <datalist id="college-list">
             <option value="IIT Bombay"><option value="IIT Delhi"><option value="IIT Madras"><option value="IIT Kanpur"><option value="IIT Kharagpur">
             <option value="IIT Roorkee"><option value="IIT Guwahati"><option value="IIT Hyderabad"><option value="IIT Jodhpur"><option value="IIT Indore">
@@ -446,7 +446,7 @@
     </div>
   </div>
   <div class="pay-form-container">
-    <form class="pay-form reveal" onsubmit="event.preventDefault(); submitPayment();">
+    <form class="pay-form reveal" id="payment-form">
       <div class="pay-form-grid">
         <div class="form-group">
           <label class="form-label">Registration Ref ID *</label>
@@ -478,13 +478,13 @@
         </div>
         <div class="form-group">
           <label class="form-label">Payment Screenshot * <span style="color:#ff3366;font-size:.6rem">(MANDATORY)</span></label>
-          <div class="screenshot-upload" id="screenshot-upload" onclick="document.getElementById('pay-screenshot').click()" role="button" tabindex="0" aria-label="Click to upload payment screenshot">
+          <div class="screenshot-upload" id="screenshot-upload" data-action="trigger-screenshot" role="button" tabindex="0" aria-label="Click to upload payment screenshot">
             <span class="screenshot-upload-icon">📷</span>
             <span class="screenshot-upload-text" id="screenshot-text">Click to upload payment screenshot</span>
             <span class="screenshot-upload-text mandatory">* Required for verification</span>
             <img class="screenshot-preview" id="screenshot-preview">
           </div>
-          <input type="file" id="pay-screenshot" accept="image/*" style="display:none" onchange="handleScreenshot(this)">
+          <input type="file" id="pay-screenshot" accept="image/*" style="display:none">
         </div>
       </div>
       <p class="form-note">
@@ -509,7 +509,7 @@
   </div>
   <div class="reg-container">
     <div class="reg-form reveal" style="padding:2rem">
-      <form class="lookup-bar" onsubmit="event.preventDefault(); lookupRegistration();">
+      <form class="lookup-bar" id="lookup-form">
         <input class="form-input" type="text" id="lookup-refid" placeholder="Enter your Reference ID (e.g. QSR-A1B2C3D4)" style="text-transform:uppercase">
         <button class="btn-lookup" id="lookup-btn" type="submit">LOOK UP ➔</button>
       </form>
@@ -575,15 +575,15 @@
       Save your Reference ID above.<br>
       A confirmation has been recorded in our system.
     </p>
-    <button class="btn-primary" onclick="closeRegModal()" style="width:100%">CLOSE & SAVE REF ID</button>
-    <button class="btn-outline" onclick="addSportsFromSuccessModal()" style="width:100%; margin-top:0.8rem">ADD MORE SPORTS</button>
+    <button class="btn-primary" data-action="close-reg-modal" style="width:100%">CLOSE & SAVE REF ID</button>
+    <button class="btn-outline" data-action="add-sports-success" style="width:100%; margin-top:0.8rem">ADD MORE SPORTS</button>
   </div>
 </div>
 
 <!-- AUTH MODAL -->
 <div class="auth-overlay" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" aria-describedby="auth-modal-desc" data-lenis-prevent>
   <div class="auth-box" style="padding: 2.5rem 1.5rem 1.5rem 1.5rem; max-width: 480px;">
-    <button class="auth-close" onclick="closeAuthModal()" aria-label="Close Authentication Modal">&times;</button>
+    <button class="auth-close" data-action="close-auth-modal" aria-label="Close Authentication Modal">&times;</button>
     <div id="clerk-auth-container" style="display: flex; justify-content: center; align-items: center; min-height: 400px; width: 100%;"></div>
   </div>
 </div>
@@ -591,20 +591,20 @@
 <!-- PROFILE & REGISTRATIONS MODAL -->
 <div class="auth-overlay" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" aria-describedby="profile-modal-desc" data-lenis-prevent>
   <div class="auth-box" style="max-width: 600px;">
-    <button class="auth-close" onclick="closeProfileModal()" aria-label="Close Profile Modal">&times;</button>
+    <button class="auth-close" data-action="close-profile-modal" aria-label="Close Profile Modal">&times;</button>
     <div class="auth-title" id="profile-modal-title">PLAYER PROFILE</div>
     <div class="auth-subtitle" id="profile-modal-desc" style="margin-bottom: 1.5rem;">Manage your account details and sports registrations</div>
     
     <!-- Profile tabs -->
     <div class="auth-tabs" style="margin-bottom: 1.5rem;">
-      <button class="auth-tab active" onclick="switchProfileTab('details')" id="p-tab-details" style="font-size: .85rem;">Account Details</button>
-      <button class="auth-tab" onclick="switchProfileTab('registrations')" id="p-tab-regs" style="font-size: .85rem;">My Registrations</button>
+      <button class="auth-tab active" data-action="switch-profile-tab" data-tab="details" id="p-tab-details" style="font-size: .85rem;">Account Details</button>
+      <button class="auth-tab" data-action="switch-profile-tab" data-tab="registrations" id="p-tab-regs" style="font-size: .85rem;">My Registrations</button>
       <div class="auth-tab-indicator" id="profile-tab-indicator" style="left:0; width: 50%;"></div>
     </div>
 
     <!-- TABS CONTENT: Details -->
     <div class="profile-tab-content active" id="p-content-details">
-      <form id="profile-details-form" onsubmit="event.preventDefault(); saveUserProfile();">
+      <form id="profile-details-form">
         <div class="form-group" style="margin-bottom: 1rem;">
           <label class="form-label">Email Address (Primary)</label>
           <input class="form-input" type="email" id="p-email" readonly style="opacity: 0.6; cursor: not-allowed; background: rgba(255,255,255,0.01);">
@@ -634,16 +634,16 @@
 
     <!-- SUB-VIEW: Add Sports to Registration -->
     <div class="profile-tab-content" id="p-content-add-sports" style="display:none; text-align: left;">
-      <button onclick="backToRegsList()" style="background: transparent; border: none; color: var(--q-accent); font-family: var(--font-m); font-size: .65rem; cursor: pointer; margin-bottom: 1rem; display: flex; align-items: center; gap: .3rem; text-transform: uppercase;">← BACK TO REGISTRATIONS</button>
+      <button data-action="back-to-regs" style="background: transparent; border: none; color: var(--q-accent); font-family: var(--font-m); font-size: .65rem; cursor: pointer; margin-bottom: 1rem; display: flex; align-items: center; gap: .3rem; text-transform: uppercase;">← BACK TO REGISTRATIONS</button>
       <div style="font-family: var(--font-m); font-size: .75rem; color: var(--q-gold); margin-bottom: 1rem;" id="p-add-sports-ref">Ref ID: QSR-XXXX</div>
-      <form id="p-add-sports-form" onsubmit="event.preventDefault(); saveRegistrationSports();">
+      <form id="p-add-sports-form">
         <input type="hidden" id="p-add-sports-refid">
         <label class="form-label" style="margin-bottom: .8rem; display: block;">Select Sports to Add (Existing choices cannot be removed) *</label>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-bottom: 1.5rem;" id="p-sports-checkboxes">
           <!-- Dynamically filled with checkboxes -->
         </div>
         
-        <!-- recaculated fee preview -->
+        <!-- recalculated fee preview -->
         <div class="fee-display" style="margin-bottom: 1.5rem; padding: 1rem;">
           <div class="fee-row"><span class="fee-item">Total Sports Selected</span><span class="fee-val" id="p-add-sports-count">0</span></div>
           <div class="fee-row"><span class="fee-item">Recalculated Fee</span><span class="fee-val" id="p-add-sports-fee" style="color:var(--q-accent)">₹0</span></div>

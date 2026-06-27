@@ -126,7 +126,10 @@
     c.style.opacity = '.045';
     c.style.mixBlendMode = 'screen';
     
-    function draw() {
+    // Pre-generate 10 frames of grain data to save CPU cycles
+    var grainFrames = [];
+    var NUM_FRAMES = 10;
+    for (var f = 0; f < NUM_FRAMES; f++) {
       var img = ctx.createImageData(W, H);
       var data = img.data;
       for (var i = 0; i < data.length; i += 4) {
@@ -136,7 +139,13 @@
         data[i+2] = val;
         data[i+3] = 255;
       }
-      ctx.putImageData(img, 0, 0);
+      grainFrames.push(img);
+    }
+    var currentFrameIndex = 0;
+
+    function draw() {
+      ctx.putImageData(grainFrames[currentFrameIndex], 0, 0);
+      currentFrameIndex = (currentFrameIndex + 1) % NUM_FRAMES;
       setTimeout(function() { requestAnimationFrame(draw); }, 1000/12);
     }
     draw();

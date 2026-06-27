@@ -8,11 +8,12 @@ const emailService = require('../email');
 const { userAuth, adminAuth } = require('../middleware/auth');
 const { submitLimiter } = require('../middleware/rateLimiter');
 const {
-  calcFee,
   generateRefId,
+  calcFee,
   insertRegistration,
   pushToSheets,
-  invalidateStatsCache
+  invalidateStatsCache,
+  safeParseJson
 } = require('../utils/helpers');
 const {
   validate,
@@ -90,18 +91,61 @@ router.post('/register', submitLimiter, userAuth, validate(registerSchema), (req
 router.get('/registration/:refId', (req, res) => {
   const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(req.params.refId.toUpperCase());
   if (!regRow) return res.status(404).json({ success: false, message: 'Registration not found' });
-  
+
+  let isAuthorized = false;
+
+  // 1. Check Admin Auth
+  const adminToken = req.headers['x-admin-token'];
+  if (adminToken) {
+    const session = db.prepare('SELECT * FROM admin_sessions WHERE token = ?').get(adminToken);
+    if (session && Date.now() <= session.expiresAt) {
+      isAuthorized = true;
+    }
+  }
+
+  // 2. Check User Ownership Auth
+  if (!isAuthorized) {
+    let user = null;
+    if (process.env.NODE_ENV === 'test') {
+      const testToken = req.headers['x-user-token'] || req.headers['authorization']?.replace('Bearer ', '');
+      if (testToken) {
+        user = db.prepare('SELECT * FROM users WHERE clerkId = ? OR id = ?').get(testToken, testToken);
+      }
+    } else {
+      const { getAuth } = require('@clerk/express');
+      try {
+        const auth = getAuth(req);
+        if (auth.userId) {
+          user = db.prepare('SELECT * FROM users WHERE clerkId = ?').get(auth.userId);
+        }
+      } catch (err) {
+        // Not authenticated
+      }
+    }
+
+    if (user && (regRow.userId === user.id || regRow.email.toLowerCase() === user.email.toLowerCase())) {
+      isAuthorized = true;
+    }
+  }
+
+  // Mask string helper to mask PII for guests
+  const maskString = (str) => {
+    if (!str) return '';
+    if (str.length <= 4) return '*'.repeat(str.length);
+    return str.slice(0, 2) + '*'.repeat(str.length - 4) + str.slice(-2);
+  };
+
   const reg = {
     id: regRow.id,
     refId: regRow.refId,
-    userId: regRow.userId,
-    name: regRow.name,
-    collegeId: regRow.collegeId,
-    college: regRow.college,
-    year: regRow.year,
-    email: regRow.email,
-    phone: regRow.phone,
-    sports: JSON.parse(regRow.sports),
+    userId: isAuthorized ? regRow.userId : 'Hidden',
+    name: isAuthorized ? regRow.name : maskString(regRow.name),
+    collegeId: isAuthorized ? regRow.collegeId : 'Hidden (Login to View)',
+    college: isAuthorized ? regRow.college : maskString(regRow.college),
+    year: isAuthorized ? regRow.year : 'Hidden (Login to View)',
+    email: isAuthorized ? regRow.email : 'Hidden (Login to View)',
+    phone: isAuthorized ? regRow.phone : 'Hidden (Login to View)',
+    sports: safeParseJson(regRow.sports),
     accommodation: regRow.accommodation === 1,
     fees: { sportFee: regRow.sportFee, accomFee: regRow.accomFee, total: regRow.totalFee },
     status: regRow.status,
@@ -112,7 +156,7 @@ router.get('/registration/:refId', (req, res) => {
   const payment = db.prepare('SELECT * FROM payments WHERE UPPER(refId) = ?').get(reg.refId.toUpperCase());
   const paymentInfo = payment ? {
     paymentId: payment.paymentId,
-    utr: payment.utr,
+    utr: isAuthorized ? payment.utr : 'Hidden (Login to View)',
     amount: payment.amount,
     paymentStatus: payment.status,
     submittedAt: payment.submittedAt,
@@ -166,7 +210,7 @@ router.get('/registrations', adminAuth, (req, res) => {
     year: r.year,
     email: r.email,
     phone: r.phone,
-    sports: JSON.parse(r.sports),
+    sports: safeParseJson(r.sports),
     accommodation: r.accommodation === 1,
     fees: { sportFee: r.sportFee, accomFee: r.accomFee, total: r.totalFee },
     status: r.status,
@@ -191,31 +235,46 @@ router.get('/registrations', adminAuth, (req, res) => {
 // PATCH /api/registration/:refId/status  — admin: update status
 router.patch('/registration/:refId/status', adminAuth, (req, res) => {
   const refId = req.params.refId.toUpperCase();
-  const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(refId);
-  if (!regRow) return res.status(404).json({ success: false, message: 'Not found' });
+  const newStatus = req.body.status;
+  if (!newStatus) return res.status(400).json({ success: false, message: 'Status is required' });
 
-  const newStatus = req.body.status || regRow.status;
-  db.prepare('UPDATE registrations SET status = ? WHERE UPPER(refId) = ?').run(newStatus, refId);
-  invalidateStatsCache();
+  let reg;
+  try {
+    db.transaction(() => {
+      const regRow = db.prepare('SELECT * FROM registrations WHERE UPPER(refId) = ?').get(refId);
+      if (!regRow) {
+        throw { status: 404, message: 'Not found' };
+      }
 
-  const reg = {
-    id: regRow.id,
-    refId: regRow.refId,
-    userId: regRow.userId,
-    name: regRow.name,
-    collegeId: regRow.collegeId,
-    college: regRow.college,
-    year: regRow.year,
-    email: regRow.email,
-    phone: regRow.phone,
-    sports: JSON.parse(regRow.sports),
-    accommodation: regRow.accommodation === 1,
-    fees: { sportFee: regRow.sportFee, accomFee: regRow.accomFee, total: regRow.totalFee },
-    status: newStatus,
-    registeredAt: regRow.registeredAt
-  };
+      db.prepare('UPDATE registrations SET status = ? WHERE UPPER(refId) = ?').run(newStatus, refId);
 
-  res.json({ success: true, registration: reg });
+      reg = {
+        id: regRow.id,
+        refId: regRow.refId,
+        userId: regRow.userId,
+        name: regRow.name,
+        collegeId: regRow.collegeId,
+        college: regRow.college,
+        year: regRow.year,
+        email: regRow.email,
+        phone: regRow.phone,
+        sports: safeParseJson(regRow.sports),
+        accommodation: regRow.accommodation === 1,
+        fees: { sportFee: regRow.sportFee, accomFee: regRow.accomFee, total: regRow.totalFee },
+        status: newStatus,
+        registeredAt: regRow.registeredAt
+      };
+    })();
+
+    invalidateStatsCache();
+    res.json({ success: true, registration: reg });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
+    logger.error(`[Admin Update Status] Transaction failed: ${err.message}`, { error: err });
+    res.status(500).json({ success: false, message: 'Failed to update status' });
+  }
 });
 
 // DELETE /api/registration/:refId  — admin: delete
@@ -381,7 +440,7 @@ router.patch('/registration/:refId/edit', async (req, res) => {
     }
 
     const { sports } = validationResult.data;
-    const existingSports = JSON.parse(reg.sports);
+    const existingSports = safeParseJson(reg.sports);
 
     // Make sure new sports array contains all existing sports
     const hasAllExisting = existingSports.every(s => sports.includes(s));
@@ -410,7 +469,7 @@ router.patch('/registration/:refId/edit', async (req, res) => {
         success: true,
         registration: {
           ...updatedReg,
-          sports: JSON.parse(updatedReg.sports),
+          sports: safeParseJson(updatedReg.sports),
           accommodation: updatedReg.accommodation === 1,
           fees: { sportFee: updatedReg.sportFee, accomFee: updatedReg.accomFee, total: updatedReg.totalFee }
         },

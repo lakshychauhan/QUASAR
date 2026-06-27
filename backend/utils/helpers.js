@@ -6,7 +6,7 @@ const logger = require('../logger');
 
 
 function generateRefId() {
-  return 'QSR-' + Math.random().toString(36).toUpperCase().substr(2, 8);
+  return 'QSR-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 }
 
 
@@ -99,11 +99,20 @@ function invalidateStatsCache() {
   cache.delete('stats');
 }
 
+function safeParseJson(str, fallback = []) {
+  try {
+    return JSON.parse(str);
+  } catch (e) {
+    return fallback;
+  }
+}
+
 module.exports = {
   generateRefId,
   calcFee,
   insertRegistration,
   insertPayment,
   pushToSheets,
-  invalidateStatsCache
+  invalidateStatsCache,
+  safeParseJson
 };

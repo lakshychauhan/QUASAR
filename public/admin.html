@@ -162,16 +162,16 @@ tr:hover td{background:rgba(0,229,255,.03)}
 
 <!-- LOGIN -->
 <div id="login-screen">
-  <div class="login-box">
+  <form class="login-box" id="login-form">
     <span class="login-logo">QUASAR</span>
     <span class="login-sub">Admin Dashboard · 2026</span>
     <label class="lbl">Username</label>
-    <input class="inp" type="text" id="l-user" placeholder="admin" autocomplete="username">
+    <input class="inp" type="text" id="l-user" placeholder="admin" autocomplete="username" required>
     <label class="lbl">Password</label>
-    <input class="inp" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="btn-login" onclick="doLogin()">LOGIN →</button>
+    <input class="inp" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" required>
+    <button class="btn-login" type="submit">LOGIN →</button>
     <div class="login-err" id="login-err" aria-live="assertive" role="alert">Invalid credentials. Try again.</div>
-  </div>
+  </form>
 </div>
 
 <!-- DASHBOARD -->
@@ -180,7 +180,7 @@ tr:hover td{background:rgba(0,229,255,.03)}
     <div class="nav-logo">QUASAR <span>ADMIN</span></div>
     <div style="display:flex;align-items:center;gap:1.5rem">
       <span style="font-family:var(--font-m);font-size:.6rem;color:rgba(255,255,255,.3)" id="last-refresh"></span>
-      <button class="btn-logout" onclick="doLogout()">LOGOUT</button>
+      <button class="btn-logout" data-action="logout">LOGOUT</button>
     </div>
   </nav>
 
@@ -199,32 +199,32 @@ tr:hover td{background:rgba(0,229,255,.03)}
 
     <!-- TABS -->
     <div class="tabs">
-      <button class="tab active" id="tab-reg" onclick="switchTab('reg')">REGISTRATIONS</button>
-      <button class="tab" id="tab-pay" onclick="switchTab('pay')">PAYMENTS</button>
-      <button class="tab" id="tab-con" onclick="switchTab('con')">CONTACTS</button>
+      <button class="tab active" id="tab-reg" data-action="switch-tab" data-tab="reg">REGISTRATIONS</button>
+      <button class="tab" id="tab-pay" data-action="switch-tab" data-tab="pay">PAYMENTS</button>
+      <button class="tab" id="tab-con" data-action="switch-tab" data-tab="con">CONTACTS</button>
     </div>
 
     <!-- REGISTRATIONS PANEL -->
     <div id="panel-reg">
       <div class="toolbar">
         <span class="section-title">All <span>Registrations</span></span>
-        <input class="search-inp" type="text" id="reg-search" placeholder="Search by name, email, ref ID…" oninput="renderRegs()">
-        <select class="filter-sel" id="reg-sport" onchange="renderRegs()">
+        <input class="search-inp" type="text" id="reg-search" placeholder="Search by name, email, ref ID…">
+        <select class="filter-sel" id="reg-sport">
           <option value="">All Sports</option>
           <option>Football</option><option>Cricket</option><option>Basketball</option>
           <option>Volleyball</option><option>Table Tennis</option>
           <option>Badminton</option><option>Athletics</option>
           <option>Kabaddi</option>
         </select>
-        <select class="filter-sel" id="reg-status" onchange="renderRegs()">
+        <select class="filter-sel" id="reg-status">
           <option value="">All Status</option>
           <option value="pending_payment">Pending Payment</option>
           <option value="payment_submitted">Payment Submitted</option>
           <option value="confirmed">Confirmed</option>
           <option value="payment_rejected">Payment Rejected</option>
         </select>
-        <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
-        <button class="btn-refresh" id="btn-export" onclick="downloadExcel()" style="border-color:rgba(0,255,136,.4);color:#00ff88" title="Download confirmed registrations as Excel">⬇ EXPORT EXCEL</button>
+        <button class="btn-refresh" data-action="refresh">⟳ REFRESH</button>
+        <button class="btn-refresh" id="btn-export" data-action="export-excel" style="border-color:rgba(0,255,136,.4);color:#00ff88" title="Download confirmed registrations as Excel">⬇ EXPORT EXCEL</button>
         <span class="count-lbl" id="reg-count"></span>
       </div>
       <div class="tbl-wrap">
@@ -243,14 +243,14 @@ tr:hover td{background:rgba(0,229,255,.03)}
     <div id="panel-pay" style="display:none">
       <div class="toolbar">
         <span class="section-title">Payment <span>Verification</span></span>
-        <input class="search-inp" type="text" id="pay-search" placeholder="Search by ref ID, UTR, name…" oninput="renderPays()">
-        <select class="filter-sel" id="pay-status-filter" onchange="renderPays()">
+        <input class="search-inp" type="text" id="pay-search" placeholder="Search by ref ID, UTR, name…">
+        <select class="filter-sel" id="pay-status-filter">
           <option value="">All Status</option>
           <option value="pending_verification">Pending</option>
           <option value="verified">Verified</option>
           <option value="rejected">Rejected</option>
         </select>
-        <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
+        <button class="btn-refresh" data-action="refresh">⟳ REFRESH</button>
         <span class="count-lbl" id="pay-count"></span>
       </div>
       <div class="tbl-wrap">
@@ -269,8 +269,8 @@ tr:hover td{background:rgba(0,229,255,.03)}
     <div id="panel-con" style="display:none">
       <div class="toolbar">
         <span class="section-title">Contact <span>Messages</span></span>
-        <input class="search-inp" type="text" id="con-search" placeholder="Search by name, email, ticket ID…" oninput="renderCons()">
-        <button class="btn-refresh" onclick="loadAll()">⟳ REFRESH</button>
+        <input class="search-inp" type="text" id="con-search" placeholder="Search by name, email, ticket ID…">
+        <button class="btn-refresh" data-action="refresh">⟳ REFRESH</button>
         <span class="count-lbl" id="con-count"></span>
       </div>
       <div class="tbl-wrap">
@@ -289,8 +289,8 @@ tr:hover td{background:rgba(0,229,255,.03)}
 <div id="edit-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(5,5,8,.9);align-items:center;justify-content:center">
   <div style="background:var(--card);border:1px solid var(--accent);padding:2rem;width:100%;max-width:540px;position:relative;max-height:90vh;overflow-y:auto">
     <span class="section-title" style="margin-bottom:1.5rem;display:block">Edit <span>Registration</span></span>
-    <button onclick="closeEditModal()" style="position:absolute;top:1.5rem;right:1.5rem;background:transparent;border:none;color:rgba(255,255,255,.5);font-size:1.5rem;cursor:pointer">&times;</button>
-    <form id="edit-form" onsubmit="event.preventDefault(); saveRegistrationEdit();">
+    <button data-action="close-edit-modal" style="position:absolute;top:1.5rem;right:1.5rem;background:transparent;border:none;color:rgba(255,255,255,.5);font-size:1.5rem;cursor:pointer">&times;</button>
+    <form id="edit-form">
       <input type="hidden" id="e-refid">
       
       <label class="lbl">Full Name</label>
@@ -374,29 +374,97 @@ function closeConfirm() {
   confirmCallback = null;
 }
 
-// Bind confirmation buttons once script is parsed
+// Bind confirmation buttons and initialize event listeners once script is parsed
 document.addEventListener('DOMContentLoaded', () => {
   const yesBtn = document.getElementById('confirm-yes-btn');
   const noBtn = document.getElementById('confirm-no-btn');
   if (yesBtn) {
-    yesBtn.onclick = () => {
+    yesBtn.addEventListener('click', () => {
       if (confirmCallback) confirmCallback();
       closeConfirm();
-    };
+    });
   }
   if (noBtn) {
-    noBtn.onclick = () => {
+    noBtn.addEventListener('click', () => {
       closeConfirm();
-    };
+    });
   }
   
   // Close confirmation modal on overlay click
   const confirmModal = document.getElementById('confirm-modal');
   if (confirmModal) {
-    confirmModal.onclick = (e) => {
+    confirmModal.addEventListener('click', (e) => {
       if (e.target === confirmModal) closeConfirm();
-    };
+    });
   }
+
+  // Login form submit listener
+  const loginForm = document.getElementById('login-form');
+  if (loginForm) {
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      doLogin();
+    });
+  }
+
+  // Edit form submit listener
+  const editForm = document.getElementById('edit-form');
+  if (editForm) {
+    editForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveRegistrationEdit();
+    });
+  }
+
+  // Filter and search listeners
+  const regSearch = document.getElementById('reg-search');
+  if (regSearch) regSearch.addEventListener('input', renderRegs);
+  const regSport = document.getElementById('reg-sport');
+  if (regSport) regSport.addEventListener('change', renderRegs);
+  const regStatus = document.getElementById('reg-status');
+  if (regStatus) regStatus.addEventListener('change', renderRegs);
+
+  const paySearch = document.getElementById('pay-search');
+  if (paySearch) paySearch.addEventListener('input', renderPays);
+  const payStatusFilter = document.getElementById('pay-status-filter');
+  if (payStatusFilter) payStatusFilter.addEventListener('change', renderPays);
+
+  const conSearch = document.getElementById('con-search');
+  if (conSearch) conSearch.addEventListener('input', renderCons);
+
+  // Global event delegation for clicks on elements with data-action
+  document.addEventListener('click', (e) => {
+    const actionEl = e.target.closest('[data-action]');
+    if (!actionEl) return;
+    const action = actionEl.getAttribute('data-action');
+    const refId = actionEl.getAttribute('data-refid');
+    const status = actionEl.getAttribute('data-status');
+    const tab = actionEl.getAttribute('data-tab');
+
+    if (action === 'logout') {
+      doLogout();
+    } else if (action === 'switch-tab') {
+      switchTab(tab);
+    } else if (action === 'refresh') {
+      loadAll();
+    } else if (action === 'export-excel') {
+      downloadExcel();
+    } else if (action === 'close-edit-modal') {
+      closeEditModal();
+    } else if (action === 'update-status') {
+      updateStatus(refId, status);
+    } else if (action === 'open-edit-modal') {
+      openEditModal(refId);
+    } else if (action === 'delete-reg') {
+      deleteReg(refId);
+    } else if (action === 'view-screenshot') {
+      viewScreenshot(refId);
+    } else if (action === 'load-screenshot') {
+      loadScreenshot(refId);
+    } else if (action === 'verify-payment') {
+      verifyPayment(refId, status);
+    }
+  });
 });
 
 // ── AUTH ─────────────────────────────────────────────────
@@ -511,10 +579,10 @@ function renderRegs() {
       <td data-label="Date" style="font-size:.75rem;color:rgba(255,255,255,.4)">${new Date(r.registeredAt).toLocaleDateString('en-IN')}</td>
       <td data-label="Actions">
         <div class="actions">
-          ${r.status!=='confirmed'?`<button class="btn-confirm" onclick="updateStatus('${esc(r.refId)}','confirmed')">✓ Confirm</button>`:''}
-          ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" onclick="updateStatus('${esc(r.refId)}','pending_payment')">↩ Pending</button>`:''}
-          <button class="btn-confirm" style="color:var(--accent);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.05)" onclick="openEditModal('${esc(r.refId)}')">✎ Edit</button>
-          <button class="btn-del" onclick="deleteReg('${esc(r.refId)}')">✕ Del</button>
+          ${r.status!=='confirmed'?`<button class="btn-confirm" data-action="update-status" data-refid="${esc(r.refId)}" data-status="confirmed">✓ Confirm</button>`:''}
+          ${r.status==='confirmed'?`<button class="btn-confirm" style="color:#ffaa00;border-color:rgba(255,165,0,.3);background:rgba(255,165,0,.1)" data-action="update-status" data-refid="${esc(r.refId)}" data-status="pending_payment">↩ Pending</button>`:''}
+          <button class="btn-confirm" style="color:var(--accent);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.05)" data-action="open-edit-modal" data-refid="${esc(r.refId)}">✎ Edit</button>
+          <button class="btn-del" data-action="delete-reg" data-refid="${esc(r.refId)}">✕ Del</button>
         </div>
       </td>
     </tr>`;
@@ -685,17 +753,17 @@ function renderPays() {
       <td data-label="Mode" style="font-size:.8rem">${esc(p.mode)}</td>
       <td data-label="Date" style="font-size:.8rem">${esc(p.paymentDate) || '—'}</td>
       <td data-label="Screenshot">${p.screenshotData && p.screenshotData !== '[screenshot attached]' ?
-        `<button class="btn-confirm" onclick="viewScreenshot('${esc(p.refId)}')">👁 View</button>` :
+        `<button class="btn-confirm" data-action="view-screenshot" data-refid="${esc(p.refId)}">👁 View</button>` :
         (p.screenshotData === '[screenshot attached]' ?
-          `<button class="btn-confirm" onclick="loadScreenshot('${esc(p.refId)}')">📷 Load</button>` : '—')
+          `<button class="btn-confirm" data-action="load-screenshot" data-refid="${esc(p.refId)}">📷 Load</button>` : '—')
       }</td>
       <td data-label="Status"><span class="badge ${badgeClass}" style="${p.status==='rejected'?'background:rgba(255,51,102,.1);color:var(--red);border:1px solid rgba(255,51,102,.3)':''}">${badgeLabel}</span></td>
       <td data-label="Submitted" style="font-size:.75rem;color:rgba(255,255,255,.4)">${p.submittedAt ? new Date(p.submittedAt).toLocaleDateString('en-IN') : '—'}</td>
       <td data-label="Actions">
         <div class="actions">
-          ${p.status !== 'verified' ? `<button class="btn-confirm" onclick="verifyPayment('${esc(p.refId)}','verified')">✓ Verify</button>` : ''}
-          ${p.status !== 'rejected' ? `<button class="btn-del" onclick="verifyPayment('${esc(p.refId)}','rejected')">✕ Reject</button>` : ''}
-          ${p.status === 'rejected' ? `<button class="btn-confirm" onclick="verifyPayment('${esc(p.refId)}','verified')">✓ Verify</button>` : ''}
+          ${p.status !== 'verified' ? `<button class="btn-confirm" data-action="verify-payment" data-refid="${esc(p.refId)}" data-status="verified">✓ Verify</button>` : ''}
+          ${p.status !== 'rejected' ? `<button class="btn-del" data-action="verify-payment" data-refid="${esc(p.refId)}" data-status="rejected">✕ Reject</button>` : ''}
+          ${p.status === 'rejected' ? `<button class="btn-confirm" data-action="verify-payment" data-refid="${esc(p.refId)}" data-status="verified">✓ Verify</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -799,7 +867,7 @@ function toast(msg, type='s') {
   el.textContent = msg;
   el.setAttribute('role', type === 'e' ? 'alert' : 'status');
   el.setAttribute('aria-live', type === 'e' ? 'assertive' : 'polite');
-  el.onclick = () => el.remove();
+  el.addEventListener('click', () => el.remove());
   c.appendChild(el);
   setTimeout(() => el.remove(), 4000);
 }
