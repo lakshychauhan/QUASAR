@@ -3,85 +3,16 @@
  * Tests all schemas exported from backend/validation.js.
  */
 const {
-  signupSchema,
-  loginSchema,
   registerSchema,
   paymentSubmitSchema,
   contactSchema,
   updateProfileSchema,
-  forgotPasswordSchema,
-  resetPasswordSchema,
   adminEditRegistrationSchema,
   userEditRegistrationSchema,
   ALLOWED_SPORTS
 } = require('../../backend/validation');
 
-// ─────────────────────────────────────────────
-//  signupSchema
-// ─────────────────────────────────────────────
-describe('signupSchema', () => {
-  const validPayload = {
-    name: 'John Doe',
-    email: 'john@example.com',
-    phone: '+91 9876543210',
-    password: 'secret123'
-  };
 
-  test('valid payload passes', () => {
-    const result = signupSchema.safeParse(validPayload);
-    expect(result.success).toBe(true);
-  });
-
-  test('missing name fails', () => {
-    const result = signupSchema.safeParse({ ...validPayload, name: '' });
-    expect(result.success).toBe(false);
-    expect(result.error.errors.some(e => e.message.includes('name'))).toBe(true);
-  });
-
-  test('invalid email fails', () => {
-    const result = signupSchema.safeParse({ ...validPayload, email: 'not-an-email' });
-    expect(result.success).toBe(false);
-    expect(result.error.errors.some(e => e.message.includes('email'))).toBe(true);
-  });
-
-  test('short password fails', () => {
-    const result = signupSchema.safeParse({ ...validPayload, password: '12345' });
-    expect(result.success).toBe(false);
-    expect(result.error.errors.some(e => e.message.includes('6 characters'))).toBe(true);
-  });
-
-  test('invalid phone fails', () => {
-    const result = signupSchema.safeParse({ ...validPayload, phone: 'abc' });
-    expect(result.success).toBe(false);
-  });
-
-  test('trims whitespace from name and email', () => {
-    const result = signupSchema.safeParse({ ...validPayload, name: '  John  ', email: '  john@example.com  ' });
-    expect(result.success).toBe(true);
-    expect(result.data.name).toBe('John');
-    expect(result.data.email).toBe('john@example.com');
-  });
-});
-
-// ─────────────────────────────────────────────
-//  loginSchema
-// ─────────────────────────────────────────────
-describe('loginSchema', () => {
-  test('valid payload passes', () => {
-    const result = loginSchema.safeParse({ email: 'user@test.com', password: 'pass123' });
-    expect(result.success).toBe(true);
-  });
-
-  test('empty email fails', () => {
-    const result = loginSchema.safeParse({ email: '', password: 'pass123' });
-    expect(result.success).toBe(false);
-  });
-
-  test('empty password fails', () => {
-    const result = loginSchema.safeParse({ email: 'user@test.com', password: '' });
-    expect(result.success).toBe(false);
-  });
-});
 
 // ─────────────────────────────────────────────
 //  registerSchema
@@ -250,61 +181,7 @@ describe('updateProfileSchema', () => {
   });
 });
 
-// ─────────────────────────────────────────────
-//  forgotPasswordSchema
-// ─────────────────────────────────────────────
-describe('forgotPasswordSchema', () => {
-  test('valid email passes', () => {
-    const result = forgotPasswordSchema.safeParse({ email: 'user@test.com' });
-    expect(result.success).toBe(true);
-  });
 
-  test('invalid email fails', () => {
-    const result = forgotPasswordSchema.safeParse({ email: 'bad' });
-    expect(result.success).toBe(false);
-  });
-});
-
-// ─────────────────────────────────────────────
-//  resetPasswordSchema
-// ─────────────────────────────────────────────
-describe('resetPasswordSchema', () => {
-  test('valid payload passes', () => {
-    const result = resetPasswordSchema.safeParse({
-      email: 'user@test.com',
-      otp: '123456',
-      password: 'newpass123'
-    });
-    expect(result.success).toBe(true);
-  });
-
-  test('OTP shorter than 6 chars fails', () => {
-    const result = resetPasswordSchema.safeParse({
-      email: 'user@test.com',
-      otp: '12345',
-      password: 'newpass123'
-    });
-    expect(result.success).toBe(false);
-  });
-
-  test('OTP longer than 6 chars fails', () => {
-    const result = resetPasswordSchema.safeParse({
-      email: 'user@test.com',
-      otp: '1234567',
-      password: 'newpass123'
-    });
-    expect(result.success).toBe(false);
-  });
-
-  test('short password fails', () => {
-    const result = resetPasswordSchema.safeParse({
-      email: 'user@test.com',
-      otp: '123456',
-      password: '12345'
-    });
-    expect(result.success).toBe(false);
-  });
-});
 
 // ─────────────────────────────────────────────
 //  userEditRegistrationSchema

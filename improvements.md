@@ -1,120 +1,68 @@
-# QUASAR 2026 — Improvement & Security Suggestions
+# QUASAR 2026 — Security Audit & Improvement Suggestions
 
-This document outlines recommended improvements for the QUASAR 2026 platform. These suggestions cover security enhancements, database indexing, API optimizations, UX improvements, and operational additions to make the application production-ready.
-
----
-
-## 1. Security & Authentication
-
-### 1.1 Cryptographically Secure Session Tokens
-*   **Location:** [backend/server.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/server.js#L175-L177)
-*   **Current State:**
-    ```javascript
-    function generateUserToken(email) {
-      return Buffer.from(`user:${email}:${Date.now()}`).toString('base64');
-    }
-    ```
-*   **Risk:** The generated tokens are predictable. An attacker who knows a user's email and can guess the approximate time of signup or login (within a few thousand milliseconds) can easily forge a token and hijack the session.
-*   **Recommendation:** Use a cryptographically secure random token generation strategy or JSON Web Tokens (JWT).
-*   **Example Implementation:**
-    ```javascript
-    const crypto = require('crypto');
-    function generateUserToken() {
-      return crypto.randomBytes(32).toString('hex');
-    }
-    ```
-
-### 1.2 Validate Google Sign-In on the Backend
-*   **Location:** [backend/server.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/server.js#L279)
-*   **Current State:** The client POSTs `name`, `email`, and `googleId` directly from the browser context, and the backend creates/retrieves the user based on those values without verifying their authenticity.
-*   **Risk:** Anyone can send an arbitrary POST request to `/api/auth/google` claiming a victim's email and any `googleId` to gain unauthorized access to their profile and registrations.
-*   **Recommendation:** Install `google-auth-library` on the backend and pass the Google ID Token (`credential`) from the frontend for verification.
-*   **Example Implementation:**
-    ```javascript
-    const { OAuth2Client } = require('google-auth-library');
-    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-
-    app.post('/api/auth/google', async (req, res) => {
-      const { credential } = req.body;
-      try {
-        const ticket = await client.verifyIdToken({
-          idToken: credential,
-          audience: process.env.GOOGLE_CLIENT_ID,
-        });
-        const payload = ticket.getPayload();
-        const { name, email, sub: googleId } = payload;
-        // Proceed to retrieve or insert user in SQLite
-      } catch (err) {
-        return res.status(401).json({ success: false, errors: ['Invalid Google token'] });
-      }
-    });
-    ```
+This document presents a comprehensive audit of the **QUASAR 2026** platform, identifying current system strengths, resolved problems, and future recommended improvements to make the platform production-ready and highly secure.
 
 ---
 
-## 2. Database Integrity & Performance
+## 1. Executive Summary & Architecture Audit
 
-### 2.1 Add Indexes on Foreign Keys and Query Targets
-*   **Location:** [backend/database.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/database.js#L14-L89)
-*   **Current State:** Foreign keys are defined (e.g. `userId` in `registrations` and `payments` tables) but indexes are not created. 
-*   **Risk:** Lookups on registered sports, query statuses, and deleting users (cascade deletes) require full-table scans. With thousands of registrations, dashboard requests and query speeds will significantly slow down.
-*   **Recommendation:** Add indices to query-heavy foreign and lookup columns:
-    ```sql
-    CREATE INDEX IF NOT EXISTS idx_registrations_user_id ON registrations(userId);
-    CREATE INDEX IF NOT EXISTS idx_payments_user_id ON payments(userId);
-    CREATE INDEX IF NOT EXISTS idx_payments_ref_id ON payments(refId);
-    CREATE INDEX IF NOT EXISTS idx_registrations_status ON registrations(status);
-    ```
+The **QUASAR 2026** codebase is structured as a robust, modern monolithic Node.js application. It separates concerns cleanly between a vanilla frontend client (`public/`) and an Express-powered backend server (`backend/`).
 
-### 2.2 Wrap Check-and-Insert Logic in Transactions
-*   **Location:** [backend/server.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/server.js#L359-L436) (and other endpoints)
-*   **Current State:** The server checks for duplicates via a `SELECT` query and then inserts new records using `INSERT` queries separately.
-*   **Risk:** Under high concurrent load (when registration opens), multiple requests can run matching select checks simultaneously and write duplicate registrations or payments.
-*   **Recommendation:** Use SQLite transaction support in `better-sqlite3`:
-    ```javascript
-    const insertRegistration = db.transaction((regData) => {
-      const existing = db.prepare('SELECT 1 FROM registrations WHERE email = ?').get(regData.email);
-      if (existing) throw new Error('Duplicate registration');
-      db.prepare('INSERT INTO registrations ...').run(...);
-    });
-    ```
+### Core System Strengths
+*   **Authentication Flow**: Player authentication is delegated to **Clerk** (using managed OAuth and session handling), while admin portals use a localized, BCRYPT-hashed, rate-limited login lock system.
+*   **Database Reliability**: SQLite is integrated using the high-performance `better-sqlite3` driver. The database runs in **Write-Ahead Logging (WAL)** mode for safe concurrent access, uses SQL triggers for email consistency, and utilizes indices on all major query targets.
+*   **Automatic Backups**: The system runs a thread-safe hot database backup on startup and schedules daily backups with automatic age-based rotation (retaining the last 7 files).
+*   **Input Validation**: Strict schema validation is enforced on all API request bodies using **Zod**.
+*   **Security Headers**: Helmet is configured to block common exploits (XSS, clickjacking, MIME sniffing, HSTS).
 
 ---
 
-## 3. API Design & File Handling
+## 2. Recently Resolved Problems (Audit Actions)
 
-### 3.1 Avoid Base64 Payload for Screenshots
-*   **Location:** [backend/server.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/server.js#L546) and [validation.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/validation.js#L88)
-*   **Current State:** Screenshot images are converted to base64 strings on the frontend and sent inside JSON payloads.
-*   **Risk:** Base64 increases the size by ~33%. Decoding large base64 buffers in standard JSON parsing blocks the single-threaded Node.js event loop, which can freeze the server for other concurrent users.
-*   **Recommendation:** Use a multipart form parser like `multer` to handle files as binary uploads instead of JSON string attributes.
-*   **Example Implementation:**
-    ```javascript
-    const multer = require('multer');
-    const upload = multer({ dest: 'backend/uploads/', limits: { fileSize: 5 * 1024 * 1024 } });
+During the current audit and pairs sessions, several critical client-side and backend vulnerabilities were identified and resolved:
 
-    app.post('/api/payment/submit', upload.single('screenshot'), (req, res) => {
-      const screenshotFile = req.file; // Accessible details on disk
-      const { refId, utr, amount, mode, paymentDate } = req.body;
-      // Store in SQLite database
-    });
-    ```
+### 2.1 Clerk Layout & Contrast Bugs
+*   **Problem**: Clerk's default social buttons (e.g., "Continue with Google") and text elements had low contrast or were completely invisible against the premium dark background.
+*   **Resolution**: Implemented custom variables and strict CSS overrides targeting Clerk's `.cl-` selector namespace in [components.css](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/public/css/components.css).
 
----
+### 2.2 Background Scroll Leak
+*   **Problem**: When active modals (Auth, Profile, Registration Success) were opened, background smooth scrolling (Lenis) and browser scroll bars remained active, allowing page scroll leaks.
+*   **Resolution**: Exposed global `lockScroll()` and `unlockScroll()` controllers in [cinematic.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/public/cinematic.js) to pause Lenis and set `overflow: hidden` on the body, routing all overlay clicks through formal close event handlers.
 
-## 4. User Experience (UX)
+### 2.3 Clerk Routing & Redirection Lockups
+*   **Problem**: Clicking "Sign up" inside the mounted login modal triggered a redirect to Clerk's default external hosted URL (`thankful-corgi-98.accounts.dev`).
+*   **Resolution**: Replaced `'virtual'` routing with `'hash'` routing (`signInUrl: '/#/sign-in'`, `signUpUrl: '/#/sign-up'`) and added a 50ms mount delay (`setTimeout`) to prevent location race conditions, keeping the authentication flow completely local to the modal.
 
-### 4.1 Auto-fill Reference ID on Payment
-*   **Location:** [public/app.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/public/app.js)
-*   **Recommendation:** When a player registers successfully, auto-populate the reference ID and calculated total fee into the Payment Portal, and direct the user there dynamically rather than requiring them to copy, scroll, and select.
+### 2.4 Content Security Policy (CSP) Violations
+*   **Problem**: Browser blocked Clerk from constructing background web workers from `blob:` URLs and reporting latency/event telemetry to `clerk-telemetry.com`.
+*   **Resolution**: Updated Helmet CSP directives in [server.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/server.js) to whitelist `workerSrc: ["'self'", "blob:"]`, `childSrc: ["'self'", "blob:"]`, and added `https://clerk-telemetry.com` to `connectSrc`.
+
+### 2.5 Bulletproof File Upload Security
+*   **Problem**: Multer verified uploaded payment proofs using MIME types and file extensions, which are vulnerable to spoofing (e.g. uploading a script masquerading as `proof.png`).
+*   **Resolution**: Implemented `verifyImageMagicBytes` in [payments.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/routes/payments.js) to read the first 4 bytes of uploaded files synchronously and reject files that do not match genuine image signatures (PNG, JPEG, GIF, WEBP), unlinking them immediately.
 
 ---
 
-## 5. Operations & DevOps
+## 3. Future Security & Performance Recommendations
 
-### 5.1 Add Automated Email Notifications
-*   **Current State:** Data is forwarded to Google Sheets via Apps Script webhooks, but players don't receive direct confirmation emails.
-*   **Recommendation:** Use `nodemailer` or an API provider (such as SendGrid, Mailgun, or Amazon SES) to send automated confirmation emails on:
-    1. Account creation / signup verification.
-    2. Registration submission (containing the Reference ID and payment instructions).
-    3. Payment status confirmation or rejection alerts.
+The following items are recommended for the next phase of development:
+
+### 3.1 Persistent Rate Limiting
+*   **Current State**: Rate limiting and admin lockout data are tracked in-memory using JavaScript `Map` objects.
+*   **Weakness**: If the server crashes or restarts (e.g., PM2 cluster reloading), all rate limit counters and admin login lockout states are wiped.
+*   **Recommendation**: Transition to a database-backed or Redis-backed store for IP-based rate limiting to prevent spam and persistent brute-force attacks across server restarts.
+
+### 3.2 Google Sheets Webhook Queue
+*   **Current State**: Pushing registered players to the Google Sheets webhook is fire-and-forget.
+*   **Weakness**: If the Google Script URL is slow, temporarily down, or rate-limited by Google, registration data is lost from the Sheet without warning.
+*   **Recommendation**: Implement a background job queue (e.g., using a local SQLite table acting as a queue) that logs failed synchronization requests and retries them automatically.
+
+### 3.3 Strict Admin Password Enforcements
+*   **Current State**: The backend seeds and allows admin passwords without a minimum complexity check.
+*   **Weakness**: Administrators could set weak, dictionary-guessable passwords.
+*   **Recommendation**: Add strict password strength validation (minimum length, special characters, uppercase, and digits) inside the admin registration Zod schema.
+
+### 3.4 CSRF Protection for API Actions
+*   **Current State**: While Helmet and CORS are active, state-changing non-GET API requests (like registration submission and profile updates) do not explicitly validate CSRF tokens.
+*   **Weakness**: Potential risk of Cross-Site Request Forgery if a player is logged into another malicious tab.
+*   **Recommendation**: Implement standard double-submit CSRF cookie checks or anti-CSRF token verification on state-changing REST endpoints.

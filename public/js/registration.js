@@ -70,6 +70,7 @@ export async function submitRegistration() {
     `Total: <strong>₹${data.fees.total.toLocaleString('en-IN')}</strong>`;
   document.getElementById('reg-modal').classList.add('active');
   trapFocusInModal('reg-modal');
+  if (window.lockScroll) window.lockScroll();
   toast(`Registration successful! Ref: ${data.refId}`, 'success', 8000);
   resetRegForm();
   window.lastRegistrationRefId = data.refId;
@@ -92,6 +93,7 @@ export function resetRegForm() {
 export function closeRegModal(skipScroll = false) {
   document.getElementById('reg-modal').classList.remove('active');
   releaseFocusTrap();
+  if (window.unlockScroll) window.unlockScroll();
   if (skipScroll) return;
   setTimeout(() => {
     const paySection = document.getElementById('payment');

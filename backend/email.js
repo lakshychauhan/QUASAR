@@ -212,27 +212,6 @@ ${contentHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}
 
 // ── Email Templates ──
 
-/**
- * 1. Welcome / Account Creation Email
- */
-async function sendWelcomeEmail(user) {
-  const subject = 'Welcome to QUASAR 2026!';
-  const preheader = 'Your account has been created successfully. Welcome to the grid.';
-  const contentHtml = `
-    <p>Hi <span class="accent-text">${user.name}</span>,</p>
-    <p>Your account has been successfully created for the <strong>QUASAR 2026</strong> Sports Fest portal!</p>
-    <p>You can now register for sports events, manage your bookings, and upload your payment proofs.</p>
-    
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="${process.env.ALLOWED_ORIGINS || 'http://localhost:3000'}" class="btn">Access Portal ➔</a>
-    </div>
-
-    <p>Looking forward to seeing you compete!</p>
-    <p>Best regards,<br><strong>QUASAR 2026 Organizing Committee</strong></p>
-  `;
-
-  return sendMail({ to: user.email, subject, preheader, contentHtml });
-}
 
 /**
  * 2. Registration Submission Email
@@ -371,33 +350,9 @@ async function sendPaymentRejectedEmail(user, payment) {
   return sendMail({ to: user.email, subject, preheader, contentHtml });
 }
 
-/**
- * 5. Password Reset OTP Email
- */
-async function sendResetOtpEmail(user, otp) {
-  const subject = 'QUASAR 2026 Password Reset Verification Code';
-  const preheader = `Your password reset verification code is ${otp}.`;
-  const contentHtml = `
-    <p>Hi <span class="accent-text">${user.name}</span>,</p>
-    <p>We received a request to set or reset the password for your <strong>QUASAR 2026</strong> account.</p>
-    <p>Please use the following 6-digit verification code (OTP) to complete the process:</p>
-    
-    <div class="highlight-box">
-      <div>VERIFICATION CODE</div>
-      <div class="ref-id" style="color: #ffb300; letter-spacing: 5px; font-size: 32px;">${otp}</div>
-      <div style="font-size: 11px; color: rgba(255,255,255,.4)">This code is valid for 15 minutes. If you did not request this change, you can safely ignore this email.</div>
-    </div>
-
-    <p>Best regards,<br><strong>QUASAR 2026 Organizing Committee</strong></p>
-  `;
-
-  return sendMail({ to: user.email, subject, preheader, contentHtml });
-}
 
 module.exports = {
-  sendWelcomeEmail,
   sendRegistrationEmail,
   sendPaymentVerifiedEmail,
-  sendPaymentRejectedEmail,
-  sendResetOtpEmail
+  sendPaymentRejectedEmail
 };

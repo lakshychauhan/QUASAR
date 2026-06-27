@@ -1,21 +1,70 @@
 const db = require('../database');
 
-function userAuth(req, res, next) {
-  const token = req.headers['x-user-token'];
-  if (!token) return res.status(401).json({ success: false, message: 'Please login to continue' });
-  
-  const user = db.prepare('SELECT * FROM users WHERE token = ?').get(token);
-  if (!user) return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
-  
-  // Check if the session token has expired
-  if (user.tokenExpiresAt && Date.now() > user.tokenExpiresAt) {
-    // Clear the expired token from the database
-    db.prepare('UPDATE users SET token = NULL, tokenExpiresAt = NULL WHERE id = ?').run(user.id);
-    return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
+const { getAuth } = require('@clerk/express');
+const { v4: uuidv4 } = require('uuid');
+
+async function userAuth(req, res, next) {
+  // Test mode mock bypass
+  if (process.env.NODE_ENV === 'test') {
+    const testToken = req.headers['x-user-token'] || req.headers['authorization']?.replace('Bearer ', '');
+    if (!testToken) {
+      return res.status(401).json({ success: false, message: 'Please login to continue' });
+    }
+    
+    let user = db.prepare('SELECT * FROM users WHERE clerkId = ? OR id = ?').get(testToken, testToken);
+    if (!user) {
+      const id = testToken.startsWith('user_') ? testToken : `user_${testToken}`;
+      const email = `${testToken}@example.com`;
+      const name = `Test User ${testToken}`;
+      const createdAt = new Date().toISOString();
+      db.prepare(`
+        INSERT INTO users (id, clerkId, name, email, phone, createdAt)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(id, testToken, name, email, '+919876543210', createdAt);
+      user = db.prepare('SELECT * FROM users WHERE clerkId = ?').get(testToken);
+    }
+    req.user = user;
+    return next();
   }
-  
-  req.user = user;
-  next();
+
+  try {
+    const auth = getAuth(req);
+    if (!auth.userId) {
+      return res.status(401).json({ success: false, message: 'Please login to continue' });
+    }
+    
+    let user = db.prepare('SELECT * FROM users WHERE clerkId = ?').get(auth.userId);
+    
+    if (!user) {
+      const { clerkClient } = require('@clerk/express');
+      const clerkUser = await clerkClient.users.getUser(auth.userId);
+      const email = clerkUser.emailAddresses[0]?.emailAddress;
+      const name = [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ') || 'User';
+      const phone = clerkUser.phoneNumbers[0]?.phoneNumber || null;
+      
+      const newUserId = uuidv4();
+      const createdAt = new Date().toISOString();
+      
+      // Check if user already exists with the same email
+      const existingUser = db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(email);
+      if (existingUser) {
+        db.prepare('UPDATE users SET clerkId = ? WHERE id = ?').run(auth.userId, existingUser.id);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(existingUser.id);
+      } else {
+        db.prepare(`
+          INSERT INTO users (id, clerkId, name, email, phone, createdAt)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(newUserId, auth.userId, name, email, phone, createdAt);
+        user = db.prepare('SELECT * FROM users WHERE id = ?').get(newUserId);
+      }
+    }
+    
+    req.user = user;
+    next();
+  } catch (error) {
+    console.error('[Auth Middleware] Clerk auth error:', error);
+    return res.status(401).json({ success: false, message: 'Invalid or expired session. Please login again.' });
+  }
 }
 
 function adminAuth(req, res, next) {

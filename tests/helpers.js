@@ -50,26 +50,27 @@ function resetDatabase() {
  * @returns {Promise<{token: string, user: object, response: object}>}
  */
 async function createTestUser(overrides = {}) {
-  const app = getApp();
-  const payload = {
-    name: 'Test User',
-    email: `test_${Date.now()}_${Math.random().toString(36).slice(2, 6)}@example.com`,
-    phone: '+91 9876543210',
-    password: 'testpass123',
-    ...overrides
+  const db = getDb();
+  const clerkId = `user_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const user = {
+    id: clerkId,
+    clerkId: clerkId,
+    name: overrides.name || 'Test User',
+    email: overrides.email || `test_${Date.now()}_${Math.random().toString(36).slice(2, 6)}@example.com`,
+    phone: overrides.phone || '+91 9876543210',
+    createdAt: new Date().toISOString()
   };
 
-  const res = await request(app)
-    .post('/api/v1/auth/signup')
-    .set('Content-Type', 'application/json')
-    .send(payload);
+  db.prepare(`
+    INSERT INTO users (id, clerkId, name, email, phone, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(user.id, user.clerkId, user.name, user.email, user.phone, user.createdAt);
 
   return {
-    token: res.body.token,
-    user: res.body.user,
-    response: res,
-    password: payload.password,
-    email: payload.email
+    token: user.clerkId,
+    user: { id: user.id, clerkId: user.clerkId, name: user.name, email: user.email, phone: user.phone },
+    response: { body: { success: true } },
+    email: user.email
   };
 }
 

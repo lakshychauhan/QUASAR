@@ -9,10 +9,10 @@ This document serves as the central knowledge hub and project memory for the **Q
 **QUASAR 2026** is a premium, high-performance web platform built to manage the registration, payments, and administration for the annual inter-college sports festival hosted at **BKBIET Pilani**. 
 
 ### Core Features
-- **User Authentication**: Secure email sign-up/login with automatic per-account login lockout and Google OAuth verification.
+- **User Authentication**: Secure and modern managed authentication via **Clerk** (including social login/Google OAuth and account management).
 - **Event Registrations**: Multi-sport selection, dynamic fee calculation, and accommodation management.
 - **Payment Verification**: Upload and tracking of transaction screenshot proofs and UTR codes.
-- **Admin Dashboard**: Visual stats/analytics dashboard, registration approval/rejection console, and contact ticket resolution.
+- **Admin Dashboard**: Visual stats/analytics dashboard, registration approval/rejection console, and contact ticket resolution (separate local admin auth).
 - **Reliability Systems**: Automated daily SQLite hot-backups with age-based rotation, server memory cache, and robust Winston logging.
 - **External Integration**: Webhook synchronization to push registered records to Google Sheets.
 
@@ -53,19 +53,13 @@ The database file `quasar.db` is managed inside [database.js](file:///c:/Users/l
 ### Database Tables
 
 #### 1. `users` Table
-Stores registered player accounts.
-- `id` (TEXT, PRIMARY KEY): UUID v4.
+Stores registered player profiles locally (auto-provisioned from Clerk on first login).
+- `id` (TEXT, PRIMARY KEY): Local UUID v4.
+- `clerkId` (TEXT, UNIQUE): Clerk unique user identifier (e.g. `user_xxx`).
 - `name` (TEXT): Full name of the user.
 - `email` (TEXT, UNIQUE): Email address (case-insensitive via `COLLATE NOCASE`).
 - `phone` (TEXT): Optional phone number.
-- `password` (TEXT): BCRYPT hashed password (null for Google sign-in accounts).
-- `googleId` (TEXT): Google account identifier.
-- `token` (TEXT, UNIQUE): Current active session token.
-- `tokenExpiresAt` (INTEGER): Expiry timestamp of the session token.
-- `provider` (TEXT): Sign-in provider (`'email'` or `'google'`).
 - `createdAt` (TEXT): ISO timestamp.
-- `resetToken` (TEXT): Password reset or Google account OTP.
-- `resetTokenExpires` (INTEGER): Expiry timestamp for the OTP.
 
 #### 2. `registrations` Table
 Stores event registration and fee detail.
@@ -145,15 +139,14 @@ Tracks active admin logins.
 
 ## 4. Key Workflows & Logic
 
-### 4.1 Authentication & Security Lockout
-Implemented in [auth.js (Route)](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/routes/auth.js) and [rateLimiter.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/middleware/rateLimiter.js).
+### 4.1 Authentication & Clerk Integration
+Implemented in [auth.js middleware](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/middleware/auth.js) and [auth.js routes](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/routes/auth.js).
 
-- **Google OAuth Validation**: Validates client-passed credential payloads using `google-auth-library` to verify tokens against Google's API before signing/creating local accounts.
-- **Login Lockout Policy**:
-  - Max failed attempts: `5`.
-  - Lockout window: `15 minutes`.
-  - Tracks user accounts (`loginAttempts` Map) and admins (`adminAttempts` Map) to block logins for the user/admin identifier.
-- **IP Rate Limiting**: Limit API routes to `100` calls per 15 minutes, auth paths to `10` per 15 minutes.
+- **Clerk Managed Auth**: Frontend sign-up, login, password resets, and Google OAuth are completely managed via Clerk's vanilla JS SDK.
+- **Auto-Provisioning**: On first successful login, the `userAuth` middleware validates the Clerk session JWT, retrieves user profile metadata, and auto-provisions a local user record (or links an existing user record with matching email).
+- **Admin Authentication**: Admin authentication remains local and separate (`admins` table, BCRYPT password verification, and `admin_sessions` table tokens).
+- **Admin Lockout**: Admin login brute-force lockout remains active (max 5 failed attempts locks the admin account for 15 minutes).
+- **IP Rate Limiting**: General rate limiting restricts API routes to `100` calls per 15 minutes to block spam/DDoS.
 
 ### 4.2 Registration & Fee Calculation
 Implemented in [registrations.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/routes/registrations.js) and [helpers.js](file:///c:/Users/laksh/.gemini/antigravity/quasar2026/backend/utils/helpers.js).
@@ -257,7 +250,8 @@ Backend configurations are loaded via `dotenv`. The schema of expected environme
 | `ADMIN_USERNAME` | Superadmin username | `admin` |
 | `ADMIN_PASSWORD` | Superadmin password (seeded on startup) | `change-me-in-env` |
 | `ALLOWED_ORIGINS` | Permitted origins for CORS and CSRF protection | `http://localhost:3000` |
-| `GOOGLE_CLIENT_ID` | Google OAuth Client ID for sign-in verification | `YOUR_CLIENT_ID.apps.googleusercontent.com` |
+| `CLERK_PUBLISHABLE_KEY` | Clerk Publishable Key for frontend initialization | `pk_test_...` |
+| `CLERK_SECRET_KEY` | Clerk Secret Key for backend JWT validation | `sk_test_...` |
 | `SHEETS_WEBHOOK_URL`| Target Google Sheets script receiver url | `https://script.google.com/macros/s/.../exec`|
 | `DB_PATH` | Path to SQLite database file | `~/.quasar/quasar.db` |
 | `BACKUP_INTERVAL_MS`| Backup trigger interval in ms | `86400000` (24 hours) |

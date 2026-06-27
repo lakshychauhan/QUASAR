@@ -23,27 +23,7 @@ const validate = (schema) => (req, res, next) => {
   next();
 };
 
-const signupSchema = z.object({
-  name: z.string({ required_error: 'Full name is required' })
-    .trim()
-    .min(1, 'Full name is required'),
-  email: z.string({ required_error: 'Valid email is required' })
-    .trim()
-    .email('Valid email is required'),
-  phone: z.string({ required_error: 'Valid phone number is required' })
-    .trim()
-    .regex(/^[+\d\s-]{7,15}$/, 'Valid phone number is required'),
-  password: z.string({ required_error: 'Password must be at least 6 characters' })
-    .min(6, 'Password must be at least 6 characters')
-});
 
-const loginSchema = z.object({
-  email: z.string({ required_error: 'Email and password are required' })
-    .trim()
-    .min(1, 'Email and password are required'),
-  password: z.string({ required_error: 'Email and password are required' })
-    .min(1, 'Email and password are required')
-});
 
 const registerSchema = z.object({
   name: z.string({ required_error: 'Full name is required' })
@@ -144,35 +124,15 @@ const userEditRegistrationSchema = z.object({
     )
 });
 
-const forgotPasswordSchema = z.object({
-  email: z.string({ required_error: 'Valid email is required' })
-    .trim()
-    .email('Valid email is required')
-});
 
-const resetPasswordSchema = z.object({
-  email: z.string({ required_error: 'Valid email is required' })
-    .trim()
-    .email('Valid email is required'),
-  otp: z.string({ required_error: 'OTP code is required' })
-    .trim()
-    .min(6, 'Invalid OTP code')
-    .max(6, 'Invalid OTP code'),
-  password: z.string({ required_error: 'Password must be at least 6 characters' })
-    .min(6, 'Password must be at least 6 characters')
-});
 
 module.exports = {
   validate,
   ALLOWED_SPORTS,
-  signupSchema,
-  loginSchema,
   registerSchema,
   paymentSubmitSchema,
   contactSchema,
   updateProfileSchema,
   adminEditRegistrationSchema,
-  userEditRegistrationSchema,
-  forgotPasswordSchema,
-  resetPasswordSchema
+  userEditRegistrationSchema
 };

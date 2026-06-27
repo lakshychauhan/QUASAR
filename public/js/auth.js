@@ -4,10 +4,20 @@ import { esc, apiCall, toast, getVal } from './config.js';
 import { checkPaymentVisibility, populatePaymentRefIds, showPaymentStatuses } from './payments.js';
 
 export function isLoggedIn() {
-  return !!sessionStorage.getItem('quasarToken');
+  return window.Clerk ? window.Clerk.user !== null : !!sessionStorage.getItem('quasarToken');
 }
 
 export function getCurrentUser() {
+  if (window.Clerk && window.Clerk.user) {
+    const user = window.Clerk.user;
+    return {
+      id: user.id,
+      name: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'User',
+      email: user.primaryEmailAddress?.emailAddress || '',
+      phone: user.primaryPhoneNumber?.phoneNumber || '',
+      provider: 'clerk'
+    };
+  }
   const u = sessionStorage.getItem('quasarUser');
   return u ? JSON.parse(u) : null;
 }
@@ -26,12 +36,165 @@ export function clearAuthSession() {
   updateAuthUI();
 }
 
+const CLERK_APPEARANCE = {
+  theme: {
+    variables: {
+      colorPrimary: '#ffb300',
+      colorBackground: '#0a0a1a',
+      colorText: '#e8e0ff',
+      colorTextSecondary: 'rgba(255,255,255,0.7)',
+      colorTextOnPrimaryBackground: '#02020a',
+      colorInputBackground: '#02020a',
+      colorInputText: '#e8e0ff',
+      colorDanger: '#ff3366',
+      colorSuccess: '#00ff88',
+      borderRadius: '4px',
+      fontFamily: 'Rajdhani, sans-serif'
+    }
+  },
+  variables: {
+    colorPrimary: '#ffb300',
+    colorBackground: '#0a0a1a',
+    colorText: '#e8e0ff',
+    colorTextSecondary: 'rgba(255,255,255,0.7)',
+    colorTextOnPrimaryBackground: '#02020a',
+    colorInputBackground: '#02020a',
+    colorInputText: '#e8e0ff',
+    colorDanger: '#ff3366',
+    colorSuccess: '#00ff88',
+    borderRadius: '4px',
+    fontFamily: 'Rajdhani, sans-serif'
+  }
+};
+
+let currentAuthTab = 'login';
+let clerkInitializing = false;
+export async function initClerk() {
+  if (clerkInitializing) return;
+  clerkInitializing = true;
+  
+  try {
+    const res = await fetch('/api/v1/auth/clerk-key');
+    const { publishableKey } = await res.json();
+    if (!publishableKey) {
+      console.error('Clerk publishable key not configured.');
+      clerkInitializing = false;
+      return;
+    }
+
+    if (window.Clerk && window.Clerk.loaded) {
+      clerkInitializing = false;
+      return;
+    }
+
+    // If script not loaded yet, load it dynamically with key
+    if (!window.Clerk) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
+        script.async = true;
+        script.setAttribute('data-clerk-publishable-key', publishableKey);
+        script.onload = () => {
+          if (window.Clerk) resolve();
+          else reject(new Error('Clerk global object not found after script load'));
+        };
+        script.onerror = () => reject(new Error('Failed to load Clerk script'));
+        document.body.appendChild(script);
+      });
+    }
+
+    await window.Clerk.load({
+      publishableKey
+    });
+
+    // Auto-mount if the modal is currently open and container exists
+    const modal = document.getElementById('auth-modal');
+    const container = document.getElementById('clerk-auth-container');
+    if (modal && modal.classList.contains('active') && container) {
+      container.innerHTML = '';
+      setTimeout(() => {
+        if (currentAuthTab === 'signup') {
+          window.Clerk.mountSignUp(container, {
+            appearance: CLERK_APPEARANCE,
+            routing: 'virtual'
+          });
+        } else {
+          window.Clerk.mountSignIn(container, {
+            appearance: CLERK_APPEARANCE,
+            routing: 'virtual'
+          });
+        }
+      }, 50);
+    }
+
+    window.Clerk.addListener(({ user, session }) => {
+      if (user && session) {
+        const localUser = {
+          id: user.id,
+          name: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'User',
+          email: user.primaryEmailAddress?.emailAddress || '',
+          phone: user.primaryPhoneNumber?.phoneNumber || '',
+          provider: 'clerk'
+        };
+        sessionStorage.setItem('quasarToken', session.id);
+        sessionStorage.setItem('quasarUser', JSON.stringify(localUser));
+        updateAuthUI();
+        refreshUserData();
+        closeAuthModal();
+      } else {
+        clearAuthSession();
+      }
+    });
+  } catch (err) {
+    console.error('Failed to load/initialize Clerk:', err);
+  }
+  clerkInitializing = false;
+}
+
 export function openAuthModal(tab) {
+  if (tab) {
+    currentAuthTab = tab;
+  } else {
+    currentAuthTab = 'login';
+  }
+
   const modal = document.getElementById('auth-modal');
   if (modal) {
     modal.classList.add('active');
-    if(tab) switchAuthTab(tab);
     trapFocusInModal('auth-modal');
+    if (window.lockScroll) window.lockScroll();
+  }
+
+  const container = document.getElementById('clerk-auth-container');
+  if (container) {
+    if (window.Clerk && window.Clerk.loaded) {
+      container.innerHTML = '';
+      setTimeout(() => {
+        if (currentAuthTab === 'signup') {
+          window.Clerk.mountSignUp(container, {
+            appearance: CLERK_APPEARANCE,
+            routing: 'virtual'
+          });
+        } else {
+          window.Clerk.mountSignIn(container, {
+            appearance: CLERK_APPEARANCE,
+            routing: 'virtual'
+          });
+        }
+      }, 50);
+    } else {
+      container.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;color:#ffb300;font-family:Rajdhani,sans-serif;font-weight:600;font-size:1rem;letter-spacing:1px;text-align:center;">
+          <style>
+            @keyframes modalSpin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+          </style>
+          <div style="width:30px;height:30px;border:3px solid rgba(255,179,0,0.15);border-top-color:#ffb300;border-radius:50%;animation:modalSpin 0.8s linear infinite;"></div>
+          <span>INITIALIZING SECURE SESSION...</span>
+        </div>`;
+    }
   }
 }
 
@@ -40,30 +203,20 @@ export function closeAuthModal() {
   if (modal) {
     modal.classList.remove('active');
     releaseFocusTrap();
-    setTimeout(showLoginForm, 300);
+    if (window.unlockScroll) window.unlockScroll();
   }
 }
 
 export function switchAuthTab(tab) {
-  const tabLogin = document.getElementById('tab-login');
-  const tabSignup = document.getElementById('tab-signup');
-  const formLogin = document.getElementById('form-login');
-  const formSignup = document.getElementById('form-signup');
-  const tabIndicator = document.getElementById('auth-tab-indicator');
-  
-  if (tabLogin) tabLogin.classList.toggle('active', tab==='login');
-  if (tabSignup) tabSignup.classList.toggle('active', tab==='signup');
-  if (formLogin) formLogin.classList.toggle('active', tab==='login');
-  if (formSignup) formSignup.classList.toggle('active', tab==='signup');
-  if (tabIndicator) tabIndicator.style.left = tab==='login' ? '0' : '50%';
+  // Legacy / No-op
 }
 
 export function handleRegisterClick() {
-  if(isLoggedIn()) {
-    if(window.smoothScrollTo) window.smoothScrollTo('register');
+  if (isLoggedIn()) {
+    if (window.smoothScrollTo) window.smoothScrollTo('register');
     closeMenu();
   } else {
-    openAuthModal('login');
+    openAuthModal('signup');
   }
 }
 
@@ -76,152 +229,12 @@ function closeMenu() {
   }
 }
 
-export async function authLogin() {
-  const email = document.getElementById('auth-login-email').value.trim();
-  const password = document.getElementById('auth-login-pass').value;
-  if(!email||!password){toast('Please fill email and password','error');return;}
-
-  const btn = document.getElementById('btn-login-submit');
-  if (btn) {
-    btn.classList.add('btn-loading');
-    btn.innerHTML = 'LOGGING IN... <span class="btn-spinner"></span>';
-    btn.disabled = true;
-  }
-
-  const data = await apiCall('/auth/login','POST',{email,password});
-  if(!data.success){
-    if (data.code === 'PASSWORD_NOT_SET') {
-      toast(data.message, 'info', 8000);
-      window.resetPasswordEmail = email;
-      
-      const tabGroup = document.querySelector('.auth-tabs');
-      if (tabGroup) tabGroup.style.display = 'none';
-      
-      const modalTitle = document.getElementById('auth-modal-title');
-      const modalDesc = document.getElementById('auth-modal-desc');
-      if (modalTitle) modalTitle.textContent = 'SET PASSWORD';
-      if (modalDesc) modalDesc.textContent = 'Set a password for your account';
-      
-      const formLogin = document.getElementById('form-login');
-      const formSignup = document.getElementById('form-signup');
-      const formReset = document.getElementById('form-reset');
-      if (formLogin) formLogin.classList.remove('active');
-      if (formSignup) formSignup.classList.remove('active');
-      if (formReset) {
-        formReset.classList.add('active');
-        formReset.style.display = 'block';
-      }
-      return;
-    }
-    toast(data.message||data.errors?.[0]||'Login failed','error');
-    return;
-  }
-
-  setAuthSession(data.token, data.user);
-  closeAuthModal();
-  toast(`Welcome back, ${data.user.name}!`,'success');
-  document.getElementById('auth-login-email').value='';
-  document.getElementById('auth-login-pass').value='';
-  refreshUserData();
-  if (btn) {
-    btn.classList.remove('btn-loading');
-    btn.innerHTML = 'LOGIN';
-    btn.disabled = false;
-  }
-}
-
-export async function authSignup() {
-  const name = document.getElementById('auth-signup-name').value.trim();
-  const email = document.getElementById('auth-signup-email').value.trim();
-  const phone = document.getElementById('auth-signup-phone').value.trim();
-  const pass = document.getElementById('auth-signup-pass').value;
-  const pass2 = document.getElementById('auth-signup-pass2').value;
-
-  if(!name||!email||!phone||!pass){toast('Please fill all fields','error');return;}
-  if(pass.length<6){toast('Password must be at least 6 characters','error');return;}
-  if(pass!==pass2){toast('Passwords do not match','error');return;}
-
-  const btn = document.getElementById('btn-signup-submit');
-  if (btn) {
-    btn.classList.add('btn-loading');
-    btn.innerHTML = 'CREATING ACCOUNT... <span class="btn-spinner"></span>';
-    btn.disabled = true;
-  }
-
-  const data = await apiCall('/auth/signup','POST',{name,email,phone,password:pass});
-  if(!data.success){(data.errors||[data.message||'Signup failed']).forEach(e=>toast(e,'error'));return;}
-
-  setAuthSession(data.token, data.user);
-  closeAuthModal();
-  toast(`Welcome to QUASAR 2026, ${data.user.name}!`,'success');
-  ['auth-signup-name','auth-signup-email','auth-signup-phone','auth-signup-pass','auth-signup-pass2'].forEach(id=>{
-    const el = document.getElementById(id);
-    if (el) el.value='';
-  });
-  refreshUserData();
-  if (btn) {
-    btn.classList.remove('btn-loading');
-    btn.innerHTML = 'CREATE ACCOUNT';
-    btn.disabled = false;
-  }
-}
-
-const GOOGLE_CLIENT_ID = window.QUASAR_CONFIG?.GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
-const hasRealGoogleClientId = GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.startsWith('YOUR_');
-
-export function googleSignIn() {
-  if (!hasRealGoogleClientId) {
-    demoGoogleSignIn();
-    return;
-  }
-  if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-    try {
-      google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleCredential,
-        auto_select: false,
-        cancel_on_tap_outside: true
-      });
-      google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          toast('Google popup was blocked. Try again.','error');
-        }
-      });
-    } catch(e) {
-      toast('Google Sign-In unavailable','error');
-    }
-  } else {
-    toast('Google Sign-In library not loaded','error');
-  }
-}
-
-export function handleGoogleCredential(response) {
-  try {
-    const payload = JSON.parse(atob(response.credential.split('.')[1]));
-    const name = payload.name || payload.given_name || 'Google User';
-    const email = payload.email;
-    const googleId = payload.sub;
-    processGoogleUser(name, email, googleId, response.credential);
-  } catch(e) {
-    toast('Failed to process Google sign-in','error');
-  }
-}
-
-export function processGoogleUser(name, email, googleId, credential) {
-  apiCall('/auth/google','POST',{name,email,googleId,credential}).then(data=>{
-    if(!data.success){toast(data.message||'Google sign-in failed','error');return;}
-    setAuthSession(data.token, data.user);
-    closeAuthModal();
-    toast(`Signed in with Google! Welcome, ${data.user.name}!`,'success');
-    refreshUserData();
-  });
-}
-
-export function demoGoogleSignIn() {
-  const name = prompt('Demo Mode — Enter your name:') || 'Google User Test';
-  const email = prompt('Enter your email:') || 'googlelogin@example.com';
-  processGoogleUser(name, email, 'demo_google_'+Date.now());
-}
+export async function authLogin() { openAuthModal(); }
+export async function authSignup() { openAuthModal(); }
+export function googleSignIn() { openAuthModal(); }
+export function handleGoogleCredential() {}
+export function processGoogleUser() {}
+export function demoGoogleSignIn() {}
 
 export function updateAuthUI() {
   const area = document.getElementById('nav-auth-area');
@@ -230,8 +243,9 @@ export function updateAuthUI() {
 
   if (!area) return;
 
-  if(isLoggedIn()) {
+  if (isLoggedIn()) {
     const user = getCurrentUser();
+    if (!user) return;
     const initial = user.name.charAt(0).toUpperCase();
     area.innerHTML = `
       <div class="nav-user-badge">
@@ -240,36 +254,40 @@ export function updateAuthUI() {
         <button class="btn-profile-edit" onclick="openProfileModal()">EDIT</button>
         <button class="btn-logout" onclick="logOut()">LOGOUT</button>
       </div>`;
-    if(guard) guard.classList.add('hidden');
+    if (guard) guard.classList.add('hidden');
     const regEmail = document.getElementById('reg-email');
     const regPhone = document.getElementById('reg-phone');
     const regName = document.getElementById('reg-name');
-    if(regEmail && !regEmail.value) regEmail.value = user.email || '';
-    if(regPhone && !regPhone.value && user.phone) regPhone.value = user.phone;
-    if(regName && !regName.value) regName.value = user.name || '';
+    if (regEmail && !regEmail.value) regEmail.value = user.email || '';
+    if (regPhone && !regPhone.value && user.phone) regPhone.value = user.phone;
+    if (regName && !regName.value) regName.value = user.name || '';
     checkPaymentVisibility();
   } else {
     area.innerHTML = '<button class="nav-cta" id="nav-cta-btn" onclick="handleRegisterClick()">Login / Register</button>';
-    if(guard) guard.classList.remove('hidden');
-    if(paymentSection) paymentSection.classList.remove('visible');
+    if (guard) guard.classList.remove('hidden');
+    if (paymentSection) paymentSection.classList.remove('visible');
     const payNavLink = document.getElementById('nav-pay-link');
-    if(payNavLink) payNavLink.classList.remove('visible');
+    if (payNavLink) payNavLink.classList.remove('visible');
   }
 }
 
-export function logOut() {
-  clearAuthSession();
-  toast('Logged out successfully','info');
+export async function logOut() {
+  if (window.Clerk) {
+    await window.Clerk.signOut();
+  } else {
+    clearAuthSession();
+  }
+  toast('Logged out successfully', 'info');
 }
 
 export async function refreshUserData() {
-  if(!isLoggedIn()) return;
-  const data = await apiCall('/auth/me','GET');
-  if(data.success) {
-    if(data.registrations) {
+  if (!isLoggedIn()) return;
+  const data = await apiCall('/auth/me', 'GET');
+  if (data.success) {
+    if (data.registrations) {
       sessionStorage.setItem('quasarRegs', JSON.stringify(data.registrations));
     }
-    if(data.payments) {
+    if (data.payments) {
       sessionStorage.setItem('quasarPayments', JSON.stringify(data.payments));
     }
     checkPaymentVisibility();
@@ -278,125 +296,11 @@ export async function refreshUserData() {
   }
 }
 
-export function forgotPassword() {
-  const tabs = document.querySelector('.auth-tabs');
-  const title = document.getElementById('auth-modal-title');
-  const desc = document.getElementById('auth-modal-desc');
-  const formLogin = document.getElementById('form-login');
-  const formSignup = document.getElementById('form-signup');
-  const formForgot = document.getElementById('form-forgot');
-  const formReset = document.getElementById('form-reset');
+export function forgotPassword() {}
+export function showLoginForm() {}
+export async function handleForgotSubmit() {}
+export async function handleResetSubmit() {}
 
-  if (tabs) tabs.style.display = 'none';
-  if (title) title.textContent = 'RESET PASSWORD';
-  if (desc) desc.textContent = 'Recover your account password';
-  
-  if (formLogin) formLogin.classList.remove('active');
-  if (formSignup) formSignup.classList.remove('active');
-  
-  if (formForgot) {
-    formForgot.classList.add('active');
-    formForgot.style.display = 'block';
-  }
-  if (formReset) {
-    formReset.classList.remove('active');
-    formReset.style.display = 'none';
-  }
-}
-
-export function showLoginForm() {
-  const tabs = document.querySelector('.auth-tabs');
-  const title = document.getElementById('auth-modal-title');
-  const desc = document.getElementById('auth-modal-desc');
-  const formForgot = document.getElementById('form-forgot');
-  const formReset = document.getElementById('form-reset');
-
-  if (tabs) tabs.style.display = '';
-  if (title) title.textContent = 'QUASAR 2026';
-  if (desc) desc.textContent = 'Login to register for sports events';
-  
-  if (formForgot) {
-    formForgot.classList.remove('active');
-    formForgot.style.display = 'none';
-  }
-  if (formReset) {
-    formReset.classList.remove('active');
-    formReset.style.display = 'none';
-  }
-  
-  switchAuthTab('login');
-}
-
-export async function handleForgotSubmit() {
-  const email = document.getElementById('auth-forgot-email').value.trim();
-  if (!email) { toast('Please enter your email', 'error'); return; }
-  
-  const btn = document.getElementById('btn-forgot-send');
-  if (btn) {
-    btn.classList.add('btn-loading');
-    btn.innerHTML = 'SENDING... <span class="btn-spinner"></span>';
-    btn.disabled = true;
-  }
-  
-  const data = await apiCall('/auth/forgot-password', 'POST', { email });
-  if (btn) {
-    btn.classList.remove('btn-loading');
-    btn.innerHTML = 'SEND OTP';
-    btn.disabled = false;
-  }
-  
-  if (!data.success) {
-    toast(data.message || 'Failed to send OTP', 'error');
-    return;
-  }
-  
-  toast(data.message, 'success');
-  
-  const formForgot = document.getElementById('form-forgot');
-  const formReset = document.getElementById('form-reset');
-  if (formForgot) {
-    formForgot.classList.remove('active');
-    formForgot.style.display = 'none';
-  }
-  if (formReset) {
-    formReset.classList.add('active');
-    formReset.style.display = 'block';
-  }
-  
-  window.resetPasswordEmail = email;
-}
-
-export async function handleResetSubmit() {
-  const email = window.resetPasswordEmail;
-  const otp = document.getElementById('auth-reset-otp').value.trim();
-  const password = document.getElementById('auth-reset-pass').value;
-  
-  if (!otp) { toast('Please enter the OTP code', 'error'); return; }
-  if (otp.length !== 6) { toast('OTP must be 6 digits', 'error'); return; }
-  if (!password || password.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
-  
-  const btn = document.getElementById('btn-reset-save');
-  if (btn) {
-    btn.classList.add('btn-loading');
-    btn.innerHTML = 'SAVING... <span class="btn-spinner"></span>';
-    btn.disabled = true;
-  }
-  
-  const data = await apiCall('/auth/reset-password', 'POST', { email, otp, password });
-  if (btn) {
-    btn.classList.remove('btn-loading');
-    btn.innerHTML = 'SAVE PASSWORD';
-    btn.disabled = false;
-  }
-  
-  if (!data.success) {
-    (data.errors || [data.message || 'Verification failed']).forEach(e => toast(e, 'error'));
-    return;
-  }
-  
-  toast(data.message, 'success');
-  showLoginForm();
-}
 
 let activeFocusTrap = null;
 let lastFocusedElementBeforeModal = null;
@@ -496,6 +400,7 @@ export function openProfileModal() {
   if (modal) {
     modal.classList.add('active');
     trapFocusInModal('profile-modal');
+    if (window.lockScroll) window.lockScroll();
   }
 }
 
@@ -504,6 +409,7 @@ export function closeProfileModal() {
   if (modal) {
     modal.classList.remove('active');
     releaseFocusTrap();
+    if (window.unlockScroll) window.unlockScroll();
   }
 }
 

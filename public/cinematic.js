@@ -42,6 +42,23 @@
     }
   };
 
+  window.lockScroll = function () {
+    document.body.classList.add("modal-open");
+    if (state.lenis) {
+      state.lenis.stop();
+    }
+  };
+
+  window.unlockScroll = function () {
+    const activeModals = document.querySelectorAll(".modal-overlay.active, .auth-overlay.active");
+    if (activeModals.length === 0) {
+      document.body.classList.remove("modal-open");
+      if (state.lenis) {
+        state.lenis.start();
+      }
+    }
+  };
+
   function start() {
     injectCinematicCss();
     createProgressBar();

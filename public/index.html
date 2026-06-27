@@ -21,9 +21,7 @@
 <script>
   window.QUASAR_CONFIG = {
     // Set to true to force in-memory simulation (demo mode) even when served over HTTP
-    USE_SIMULATION: false,
-    // Google Client ID for Google Sign-In (replace with your real client ID)
-    GOOGLE_CLIENT_ID: 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com'
+    USE_SIMULATION: false
   };
 </script>
 </head>
@@ -303,7 +301,7 @@
         <span class="reg-auth-guard-icon">= </span>
         <span class="reg-auth-guard-title">LOGIN REQUIRED</span>
         <p class="reg-auth-guard-text">You need to create an account or login<br>before you can register for sports events.</p>
-        <button class="btn-auth-guard" type="button" onclick="openAuthModal()">LOGIN / SIGN UP</button>
+        <button class="btn-auth-guard" type="button" onclick="openAuthModal('signup')">LOGIN / SIGN UP</button>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -584,117 +582,9 @@
 
 <!-- AUTH MODAL -->
 <div class="auth-overlay" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" aria-describedby="auth-modal-desc" data-lenis-prevent>
-  <div class="auth-box">
+  <div class="auth-box" style="padding: 2.5rem 1.5rem 1.5rem 1.5rem; max-width: 480px;">
     <button class="auth-close" onclick="closeAuthModal()" aria-label="Close Authentication Modal">&times;</button>
-    <div class="auth-title" id="auth-modal-title">QUASAR 2026</div>
-    <div class="auth-subtitle" id="auth-modal-desc">Login to register for sports events</div>
-    <div class="auth-tabs">
-      <button class="auth-tab active" onclick="switchAuthTab('login')" id="tab-login">Login</button>
-      <button class="auth-tab" onclick="switchAuthTab('signup')" id="tab-signup">Sign Up</button>
-      <div class="auth-tab-indicator" id="auth-tab-indicator" style="left:0"></div>
-    </div>
-
-    <!-- LOGIN FORM -->
-    <form class="auth-form active" id="form-login" onsubmit="event.preventDefault(); authLogin();">
-      <button class="btn-google" type="button" onclick="googleSignIn()">
-        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Sign in with Google
-      </button>
-      <div class="auth-divider"><span>or</span></div>
-      <div class="form-group">
-        <label class="form-label">Email Address</label>
-        <input class="form-input" type="email" id="auth-login-email" placeholder="your@email.com">
-      </div>
-      <div class="form-group">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <label class="form-label">Password</label>
-          <a href="javascript:void(0)" onclick="forgotPassword()" style="font-family:var(--font-m);font-size:.55rem;letter-spacing:1px;color:var(--q-accent);text-transform:uppercase;cursor:pointer;text-decoration:none">Forgot Password?</a>
-        </div>
-        <div class="password-input-container">
-          <input class="form-input" type="password" id="auth-login-pass" placeholder="Enter your password">
-          <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('auth-login-pass', this)" aria-label="Toggle Password Visibility">
-            <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-            <svg class="eye-icon-slash" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
-          </button>
-        </div>
-      </div>
-      <button class="btn-auth-submit" type="submit" id="btn-login-submit">LOGIN</button>
-      <div class="auth-footer">Don't have an account? <a href="javascript:void(0)" onclick="switchAuthTab('signup')">Sign up here</a></div>
-    </form>
-
-    <!-- SIGNUP FORM -->
-    <form class="auth-form" id="form-signup" onsubmit="event.preventDefault(); authSignup();">
-      <button class="btn-google" type="button" onclick="googleSignIn()">
-        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Sign up with Google
-      </button>
-      <div class="auth-divider"><span>or</span></div>
-      <div class="form-group">
-        <label class="form-label">Full Name *</label>
-        <input class="form-input" type="text" id="auth-signup-name" placeholder="Enter your full name">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Email Address *</label>
-        <input class="form-input" type="email" id="auth-signup-email" placeholder="your@email.com">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Phone Number *</label>
-        <input class="form-input" type="tel" id="auth-signup-phone" placeholder="+91 XXXXX XXXXX">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Password * <span style="color:rgba(255,255,255,.3);font-size:.55rem">(min 6 chars)</span></label>
-        <div class="password-input-container">
-          <input class="form-input" type="password" id="auth-signup-pass" placeholder="Create a password">
-          <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('auth-signup-pass', this)" aria-label="Toggle Password Visibility">
-            <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-            <svg class="eye-icon-slash" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
-          </button>
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Confirm Password *</label>
-        <div class="password-input-container">
-          <input class="form-input" type="password" id="auth-signup-pass2" placeholder="Confirm your password">
-          <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('auth-signup-pass2', this)" aria-label="Toggle Password Visibility">
-            <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-            <svg class="eye-icon-slash" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
-          </button>
-        </div>
-      </div>
-      <button class="btn-auth-submit" type="submit" id="btn-signup-submit">CREATE ACCOUNT</button>
-      <div class="auth-footer">Already have an account? <a href="javascript:void(0)" onclick="switchAuthTab('login')">Login here</a></div>
-    </form>
-
-    <!-- FORGOT PASSWORD FORM -->
-    <form class="auth-form" id="form-forgot" onsubmit="event.preventDefault(); handleForgotSubmit();" style="display:none">
-      <div class="form-group">
-        <label class="form-label">Email Address</label>
-        <input class="form-input" type="email" id="auth-forgot-email" placeholder="your@email.com" required>
-      </div>
-      <button class="btn-auth-submit" type="submit" id="btn-forgot-send">SEND OTP</button>
-      <div class="auth-footer"><a href="javascript:void(0)" onclick="showLoginForm()">Back to Login</a></div>
-    </form>
-
-    <!-- RESET PASSWORD FORM -->
-    <form class="auth-form" id="form-reset" onsubmit="event.preventDefault(); handleResetSubmit();" style="display:none">
-      <p style="font-family:var(--font-m);font-size:.6rem;color:var(--q-accent);text-transform:uppercase;margin-bottom:1rem;line-height:1.4">Enter the 6-digit OTP code sent to your email.</p>
-      <div class="form-group">
-        <label class="form-label">OTP Code</label>
-        <input class="form-input" type="text" id="auth-reset-otp" placeholder="123456" required maxlength="6" style="letter-spacing:5px;text-align:center;font-weight:bold">
-      </div>
-      <div class="form-group">
-        <label class="form-label">New Password</label>
-        <div class="password-input-container">
-          <input class="form-input" type="password" id="auth-reset-pass" placeholder="Enter new password" required minlength="6">
-          <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('auth-reset-pass', this)" aria-label="Toggle Password Visibility">
-            <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-            <svg class="eye-icon-slash" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
-          </button>
-        </div>
-      </div>
-      <button class="btn-auth-submit" type="submit" id="btn-reset-save">SAVE PASSWORD</button>
-      <div class="auth-footer"><a href="javascript:void(0)" onclick="showLoginForm()">Back to Login</a></div>
-    </form>
+    <div id="clerk-auth-container" style="display: flex; justify-content: center; align-items: center; min-height: 400px; width: 100%;"></div>
   </div>
 </div>
 
@@ -767,6 +657,7 @@
 </div>
 
 <!-- EXTERNAL LIBRARIES -->
+<!-- Clerk JS SDK (loaded dynamically in auth.js) -->
 <!-- GSAP + ScrollTrigger (needed by cinematic.js for animations) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>

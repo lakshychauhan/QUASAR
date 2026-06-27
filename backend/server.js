@@ -7,6 +7,7 @@ const compression = require('compression');
 const path = require('path');
 const fs = require('fs');
 const logger = require('./logger');
+const { clerkMiddleware } = require('@clerk/express');
 
 // ── Ensure uploads directory exists ──
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
@@ -81,13 +82,15 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://accounts.google.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net", "https://unpkg.com"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://*.clerk.accounts.dev", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net", "https://unpkg.com"],
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com", "https://cdn.jsdelivr.net"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com"],
-      imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://images.unsplash.com", "https://*.unsplash.com"],
-      frameSrc: ["'self'", "https://accounts.google.com"],
-      connectSrc: ["'self'", "https://accounts.google.com"],
+      imgSrc: ["'self'", "data:", "https://*.googleusercontent.com", "https://images.unsplash.com", "https://*.unsplash.com", "https://img.clerk.com"],
+      frameSrc: ["'self'", "https://*.clerk.accounts.dev"],
+      connectSrc: ["'self'", "https://*.clerk.accounts.dev", "https://clerk-telemetry.com", "https://unpkg.com", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"],
+      workerSrc: ["'self'", "blob:"],
+      childSrc: ["'self'", "blob:"],
       ...(isProd ? { upgradeInsecureRequests: [] } : {})
     }
   }
@@ -155,6 +158,7 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: '10mb' }));
+app.use(clerkMiddleware());
 app.use(express.static(path.join(__dirname, '../public')));
 
 // GET /api/v1/health — Health check endpoint
@@ -293,5 +297,4 @@ const helpers = require('./utils/helpers');
 
 module.exports = app;
 module.exports.calcFee = helpers.calcFee;
-module.exports.generateUserToken = helpers.generateUserToken;
 module.exports.generateRefId = helpers.generateRefId;

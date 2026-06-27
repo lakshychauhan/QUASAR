@@ -4,17 +4,11 @@ const db = require('../database');
 const cache = require('../cache');
 const logger = require('../logger');
 
-const USER_TOKEN_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days in ms
 
 function generateRefId() {
   return 'QSR-' + Math.random().toString(36).toUpperCase().substr(2, 8);
 }
 
-function generateUserToken() {
-  const token = crypto.randomBytes(32).toString('hex');
-  const expiresAt = Date.now() + USER_TOKEN_TTL;
-  return { token, expiresAt };
-}
 
 function calcFee(sports, accommodation) {
   const sportFee = (sports?.length || 0) * 800;
@@ -107,7 +101,6 @@ function invalidateStatsCache() {
 
 module.exports = {
   generateRefId,
-  generateUserToken,
   calcFee,
   insertRegistration,
   insertPayment,

@@ -35,17 +35,11 @@ db.pragma('foreign_keys = ON');
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
+    clerkId TEXT UNIQUE,
     name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL COLLATE NOCASE,
     phone TEXT,
-    password TEXT,
-    googleId TEXT,
-    token TEXT UNIQUE,
-    tokenExpiresAt INTEGER,
-    provider TEXT NOT NULL,
-    createdAt TEXT NOT NULL,
-    resetToken TEXT,
-    resetTokenExpires INTEGER
+    createdAt TEXT NOT NULL
   );
 
   CREATE TABLE IF NOT EXISTS registrations (
@@ -151,12 +145,11 @@ db.exec(`
 
 // Ensure columns exist for existing databases (migrations)
 const migrations = [
-  'ALTER TABLE users ADD COLUMN resetToken TEXT',
-  'ALTER TABLE users ADD COLUMN resetTokenExpires INTEGER',
-  'ALTER TABLE users ADD COLUMN tokenExpiresAt INTEGER'
+  'ALTER TABLE users ADD COLUMN clerkId TEXT',
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)'
 ];
 migrations.forEach(sql => {
-  try { db.exec(sql); } catch (e) { /* column already exists */ }
+  try { db.exec(sql); } catch (e) { /* migration already run */ }
 });
 
 // Seed default admin

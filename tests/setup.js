@@ -23,6 +23,10 @@ process.env.SMTP_HOST = '';
 process.env.SMTP_USER = '';
 process.env.SMTP_PASS = '';
 
+// Mock Clerk environment keys for tests
+process.env.CLERK_PUBLISHABLE_KEY = 'pk_test_bW9jay1jbGVyay1rZXktOTkuY2xlcmsuYWNjb3VudHMuZGV2JA==';
+process.env.CLERK_SECRET_KEY = 'sk_test_mock_secret_key_for_local_testing_purposes';
+
 // Set a known admin password for tests
 process.env.ADMIN_USERNAME = 'admin';
 process.env.ADMIN_PASSWORD = 'test-admin-pass';

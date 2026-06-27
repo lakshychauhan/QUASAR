@@ -9,7 +9,8 @@ import {
   refreshUserData, forgotPassword, showLoginForm, handleForgotSubmit,
   handleResetSubmit, trapFocusInModal, releaseFocusTrap, openProfileModal,
   closeProfileModal, switchProfileTab, renderUserRegistrations, saveUserProfile,
-  openAddSports, updateAddSportsFee, backToRegsList, saveRegistrationSports
+  openAddSports, updateAddSportsFee, backToRegsList, saveRegistrationSports,
+  initClerk
 } from './auth.js';
 import {
   submitRegistration, resetRegForm, closeRegModal, addSportsFromSuccessModal,
@@ -277,12 +278,21 @@ function initEventListeners() {
   document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
 
   // Close modals on overlay click
-  document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('active');}));
+  document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{
+    if(e.target===o) {
+      if (typeof window.closeRegModal === 'function') {
+        window.closeRegModal();
+      } else {
+        o.classList.remove('active');
+        if (window.unlockScroll) window.unlockScroll();
+      }
+    }
+  }));
 
   // Sport card clicks scroll to register and auto-check
   document.querySelectorAll('.sport-card').forEach(card=>{
     card.addEventListener('click',()=>{
-      if(!isLoggedIn()){openAuthModal('login');return;}
+      if(!isLoggedIn()){openAuthModal('signup');return;}
       const sportName=card.querySelector('.sport-name').textContent.trim();
       if (window.smoothScrollTo) window.smoothScrollTo('register');
       setTimeout(()=>{
@@ -293,16 +303,21 @@ function initEventListeners() {
     });
   });
 
-  // Auth modal close on overlay click
-  const authModal = document.getElementById('auth-modal');
-  if (authModal) {
-    authModal.addEventListener('click',e=>{if(e.target.id==='auth-modal')closeAuthModal();});
-  }
+  // Auth and profile modal close on overlay click
+  document.querySelectorAll('.auth-overlay').forEach(o=>o.addEventListener('click',e=>{
+    if(e.target===o) {
+      if(o.id==='auth-modal') {
+        if (typeof window.closeAuthModal === 'function') window.closeAuthModal();
+      } else if(o.id==='profile-modal') {
+        if (typeof window.closeProfileModal === 'function') window.closeProfileModal();
+      }
+    }
+  }));
 
   // Override hero CTA buttons to open auth if not logged in
   document.querySelectorAll('a[href="#register"]').forEach(a=>{
     a.addEventListener('click',e=>{
-      if(!isLoggedIn()){e.preventDefault();openAuthModal('login');}
+      if(!isLoggedIn()){e.preventDefault();openAuthModal('signup');}
     });
   });
 
@@ -334,6 +349,9 @@ function initEventListeners() {
 
 // --- INITIALIZE EVERYTHING ON DOM CONTENT LOADED ---
 document.addEventListener('DOMContentLoaded', () => {
+  // Initialize Clerk SDK
+  initClerk();
+
   // Initial auth check and UI load
   updateAuthUI();
   if(isLoggedIn()) refreshUserData();

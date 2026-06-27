@@ -46,6 +46,28 @@ const upload = multer({
   }
 });
 
+function verifyImageMagicBytes(filePath) {
+  try {
+    const buffer = Buffer.alloc(4);
+    const fd = fs.openSync(filePath, 'r');
+    fs.readSync(fd, buffer, 0, 4, 0);
+    fs.closeSync(fd);
+
+    // PNG: 89 50 4E 47
+    if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47) return true;
+    // JPEG/JPG: FF D8 FF
+    if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) return true;
+    // GIF: 47 49 46 38 ("GIF8")
+    if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38) return true;
+    // WEBP: 52 49 46 46 (RIFF)
+    if (buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46) return true;
+
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
 // POST /api/payment/submit — Submit payment proof (requires user auth)
 router.post('/payment/submit', submitLimiter, userAuth, upload.single('screenshot'), validate(paymentSubmitSchema), (req, res) => {
   const { refId, utr, amount, mode, paymentDate } = req.body;
@@ -87,8 +109,13 @@ router.post('/payment/submit', submitLimiter, userAuth, upload.single('screensho
     return res.status(400).json({ success: false, errors: ['Payment screenshot is mandatory. Please upload.'] });
   }
 
-  const paymentId = req.paymentId || 'PAY-' + Math.random().toString(36).toUpperCase().substr(2, 8);
   const screenshotPath = req.file.path;
+  if (!verifyImageMagicBytes(screenshotPath)) {
+    try { fs.unlinkSync(screenshotPath); } catch (e) {}
+    return res.status(400).json({ success: false, errors: ['Invalid image file. Only genuine image proofs are allowed.'] });
+  }
+
+  const paymentId = req.paymentId || 'PAY-' + Math.random().toString(36).toUpperCase().substr(2, 8);
 
   const payment = {
     id: uuidv4(),

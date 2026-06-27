@@ -32,43 +32,9 @@ const generalLimiter = process.env.NODE_ENV === 'test' ? mockLimiter() : rateLim
   message: { success: false, message: 'Too many requests. Please slow down.' }
 });
 
-// ── Per-Account Login Lockout ──
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
-const loginAttempts = new Map(); // email → { count, lockedUntil }
 const adminAttempts = new Map(); // username → { count, lockedUntil }
-
-function recordFailedLogin(email) {
-  const key = email.toLowerCase().trim();
-  const entry = loginAttempts.get(key) || { count: 0, lockedUntil: 0 };
-  entry.count += 1;
-  if (entry.count >= MAX_FAILED_ATTEMPTS) {
-    entry.lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
-  }
-  loginAttempts.set(key, entry);
-  return entry;
-}
-
-function clearFailedLogins(email) {
-  loginAttempts.delete(email.toLowerCase().trim());
-}
-
-function getAccountLockStatus(email) {
-  const key = email.toLowerCase().trim();
-  const entry = loginAttempts.get(key);
-  if (!entry) return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
-  // If lock has expired, clear it
-  if (entry.lockedUntil && Date.now() > entry.lockedUntil) {
-    loginAttempts.delete(key);
-    return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS };
-  }
-  if (entry.count >= MAX_FAILED_ATTEMPTS) {
-    const remainingMs = entry.lockedUntil - Date.now();
-    const remainingMin = Math.ceil(remainingMs / 60000);
-    return { locked: true, remainingMin };
-  }
-  return { locked: false, attemptsLeft: MAX_FAILED_ATTEMPTS - entry.count };
-}
 
 function recordFailedAdminLogin(username) {
   const key = username.toLowerCase().trim();
@@ -118,11 +84,7 @@ function cleanupExpiredSessions() {
 if (process.env.NODE_ENV !== 'test') {
   setInterval(() => {
     const now = Date.now();
-    for (const [key, entry] of loginAttempts) {
-      if (!entry.lockedUntil || now > entry.lockedUntil) {
-        loginAttempts.delete(key);
-      }
-    }
+
     for (const [key, entry] of adminAttempts) {
       if (!entry.lockedUntil || now > entry.lockedUntil) {
         adminAttempts.delete(key);
@@ -136,9 +98,6 @@ module.exports = {
   authLimiter,
   submitLimiter,
   generalLimiter,
-  recordFailedLogin,
-  clearFailedLogins,
-  getAccountLockStatus,
   recordFailedAdminLogin,
   clearFailedAdminLogins,
   getAdminLockStatus,

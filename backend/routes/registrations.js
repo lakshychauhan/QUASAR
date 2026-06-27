@@ -231,7 +231,6 @@ router.delete('/registration/:refId', adminAuth, (req, res) => {
 // PATCH /api/registration/:refId/edit — User (add sports) or Admin (change anything) registration details
 router.patch('/registration/:refId/edit', async (req, res) => {
   const adminToken = req.headers['x-admin-token'];
-  const userToken = req.headers['x-user-token'];
   const refId = req.params.refId.toUpperCase();
 
   let isAdmin = false;
@@ -247,12 +246,26 @@ router.patch('/registration/:refId/edit', async (req, res) => {
 
   // If not admin, check user auth
   if (!isAdmin) {
-    if (!userToken) {
-      return res.status(401).json({ success: false, message: 'Authentication required' });
+    // In test mode, support mock bypass
+    if (process.env.NODE_ENV === 'test') {
+      const testToken = req.headers['x-user-token'] || req.headers['authorization']?.replace('Bearer ', '');
+      if (testToken) {
+        user = db.prepare('SELECT * FROM users WHERE clerkId = ? OR id = ?').get(testToken, testToken);
+      }
+    } else {
+      const { getAuth } = require('@clerk/express');
+      try {
+        const auth = getAuth(req);
+        if (auth.userId) {
+          user = db.prepare('SELECT * FROM users WHERE clerkId = ?').get(auth.userId);
+        }
+      } catch (err) {
+        logger.error(`[Inline Auth] Clerk validation failed: ${err.message}`);
+      }
     }
-    user = db.prepare('SELECT * FROM users WHERE token = ?').get(userToken);
+    
     if (!user) {
-      return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
+      return res.status(401).json({ success: false, message: 'Authentication required' });
     }
   }
 

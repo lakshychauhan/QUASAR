@@ -103,6 +103,17 @@ export async function apiCall(endpoint, method='GET', body=null) {
   const token = sessionStorage.getItem('quasarToken');
   if (token) opts.headers['x-user-token'] = token;
   
+  if (window.Clerk && window.Clerk.session) {
+    try {
+      const clerkToken = await window.Clerk.session.getToken();
+      if (clerkToken) {
+        opts.headers['Authorization'] = `Bearer ${clerkToken}`;
+      }
+    } catch (err) {
+      console.error('Failed to retrieve Clerk token:', err);
+    }
+  }
+  
   if (body) {
     if (body instanceof FormData) {
       opts.body = body;

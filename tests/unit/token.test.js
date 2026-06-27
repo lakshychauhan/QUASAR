@@ -1,39 +1,9 @@
 /**
- * Unit tests for token and refId generation functions.
+ * Unit tests for refId generation function.
  */
 require('../setup');
 const app = require('../../backend/server');
-const { generateUserToken, generateRefId } = app;
-
-describe('generateUserToken()', () => {
-  test('returns an object with token and expiresAt', () => {
-    const result = generateUserToken();
-    expect(result).toHaveProperty('token');
-    expect(result).toHaveProperty('expiresAt');
-  });
-
-  test('token is a 64-character hex string (32 bytes)', () => {
-    const { token } = generateUserToken();
-    expect(token).toMatch(/^[0-9a-f]{64}$/);
-  });
-
-  test('expiresAt is approximately 7 days from now', () => {
-    const now = Date.now();
-    const { expiresAt } = generateUserToken();
-    const sevenDays = 7 * 24 * 60 * 60 * 1000;
-    // Allow 5 second tolerance for test execution time
-    expect(expiresAt).toBeGreaterThanOrEqual(now + sevenDays - 5000);
-    expect(expiresAt).toBeLessThanOrEqual(now + sevenDays + 5000);
-  });
-
-  test('generates unique tokens on each call', () => {
-    const tokens = new Set();
-    for (let i = 0; i < 100; i++) {
-      tokens.add(generateUserToken().token);
-    }
-    expect(tokens.size).toBe(100);
-  });
-});
+const { generateRefId } = app;
 
 describe('generateRefId()', () => {
   test('starts with QSR- prefix', () => {

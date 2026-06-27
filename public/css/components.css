@@ -571,3 +571,144 @@ option{background:#0d0d1c;color:#fff}
   50% { opacity: 0.95; }
 }
 
+/* Scroll Lock Helper */
+body.modal-open {
+  overflow: hidden !important;
+}
+
+/* Clerk Authentication Theme & Contrast Overrides */
+#clerk-auth-container .cl-rootBox {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+#clerk-auth-container .cl-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+#clerk-auth-container .cl-headerTitle {
+  color: #fff !important;
+  font-family: var(--font-d) !important;
+  font-size: 2.2rem !important;
+  letter-spacing: 4px !important;
+  text-shadow: 0 0 20px rgba(255,180,0,.3) !important;
+  text-align: center !important;
+}
+
+#clerk-auth-container .cl-headerSubtitle {
+  color: rgba(255,255,255,.7) !important;
+  font-family: var(--font-m) !important;
+  font-size: .7rem !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+}
+
+#clerk-auth-container .cl-socialButtonsBlockButton {
+  background-color: rgba(255,255,255,.05) !important;
+  border: 1px solid rgba(255,255,255,.15) !important;
+  transition: all .3s !important;
+}
+
+#clerk-auth-container .cl-socialButtonsBlockButton:hover {
+  background-color: rgba(255,255,255,.1) !important;
+  border-color: rgba(255,255,255,.3) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 25px rgba(0,0,0,.3) !important;
+}
+
+#clerk-auth-container .cl-socialButtonsBlockButtonText {
+  color: #fff !important;
+  font-family: var(--font-b) !important;
+  font-weight: 600 !important;
+  font-size: 1rem !important;
+  letter-spacing: 1px !important;
+}
+
+#clerk-auth-container .cl-dividerText {
+  color: rgba(255,255,255,.3) !important;
+  font-family: var(--font-m) !important;
+  text-transform: uppercase !important;
+  font-size: .65rem !important;
+  letter-spacing: 2px !important;
+}
+
+#clerk-auth-container .cl-dividerLine {
+  background-color: rgba(61,200,255,.15) !important;
+}
+
+#clerk-auth-container .cl-formFieldLabel {
+  color: rgba(255,255,255,.8) !important;
+  font-family: var(--font-m) !important;
+  font-size: .75rem !important;
+  letter-spacing: 1px !important;
+}
+
+#clerk-auth-container .cl-formFieldInput {
+  background-color: #02020a !important;
+  border: 1px solid rgba(61,200,255,.2) !important;
+  color: #e8e0ff !important;
+  font-family: var(--font-b) !important;
+  font-size: 1rem !important;
+  border-radius: 4px !important;
+  padding: 0.8rem 1rem !important;
+}
+
+#clerk-auth-container .cl-formFieldInput:focus {
+  border-color: var(--q-accent) !important;
+  box-shadow: 0 0 10px rgba(61,155,255,.2) !important;
+}
+
+#clerk-auth-container .cl-formButtonPrimary {
+  background: linear-gradient(135deg, var(--q-orange), var(--q-gold)) !important;
+  color: #02020a !important;
+  font-family: var(--font-d) !important;
+  font-size: 1.3rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 4px !important;
+  text-transform: uppercase !important;
+  transition: all .3s !important;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)) !important;
+  box-shadow: 0 0 25px rgba(255,179,0,.4) !important;
+  border: none !important;
+  padding: 1rem !important;
+  cursor: pointer !important;
+}
+
+#clerk-auth-container .cl-formButtonPrimary:hover {
+  background: linear-gradient(135deg, #ffe066, var(--q-gold)) !important;
+  box-shadow: 0 0 50px rgba(255,179,0,.6) !important;
+  transform: translateY(-2px) !important;
+}
+
+#clerk-auth-container .cl-footerActionText {
+  color: rgba(255,255,255,.6) !important;
+  font-family: var(--font-m) !important;
+  font-size: .7rem !important;
+  letter-spacing: 1px !important;
+}
+
+#clerk-auth-container .cl-footerActionLink {
+  color: var(--q-gold) !important;
+  font-family: var(--font-m) !important;
+  font-size: .7rem !important;
+  letter-spacing: 1px !important;
+  font-weight: bold !important;
+}
+
+#clerk-auth-container .cl-footerActionLink:hover {
+  color: #ffe066 !important;
+  text-decoration: underline !important;
+}
+
+/* Adjust standard Clerk branding footer color */
+#clerk-auth-container .cl-internal-b38t6s,
+#clerk-auth-container .cl-internal-1cf7v7x {
+  opacity: 0.5 !important;
+  filter: grayscale(1) invert(1) !important;
+}
+
