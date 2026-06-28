@@ -68,24 +68,34 @@ const CLERK_APPEARANCE = {
 };
 
 let currentAuthTab = 'login';
-let clerkInitializing = false;
+let clerkInitPromise = null;
+let clerkMountedComponent = null; // 'signIn' | 'signUp' | null
+
 export async function initClerk() {
-  if (clerkInitializing) return;
-  clerkInitializing = true;
-  
+  // Coalesce concurrent calls: if already initializing, return the same promise
+  if (clerkInitPromise) return clerkInitPromise;
+
+  // Already loaded — nothing to do
+  if (window.Clerk && window.Clerk.loaded) return Promise.resolve();
+
+  clerkInitPromise = _doInitClerk();
+  try {
+    await clerkInitPromise;
+  } finally {
+    clerkInitPromise = null;
+  }
+}
+
+async function _doInitClerk() {
   try {
     const res = await fetch('/api/v1/auth/clerk-key');
     const { publishableKey } = await res.json();
     if (!publishableKey) {
       console.error('Clerk publishable key not configured.');
-      clerkInitializing = false;
       return;
     }
 
-    if (window.Clerk && window.Clerk.loaded) {
-      clerkInitializing = false;
-      return;
-    }
+    if (window.Clerk && window.Clerk.loaded) return;
 
     // If script not loaded yet, load it dynamically with key
     if (!window.Clerk) {
@@ -135,7 +145,20 @@ export async function initClerk() {
   } catch (err) {
     console.error('Failed to load/initialize Clerk:', err);
   }
-  clerkInitializing = false;
+}
+
+function unmountClerkAuth(container) {
+  if (!window.Clerk || !window.Clerk.loaded) return;
+  try {
+    if (clerkMountedComponent === 'signUp') {
+      window.Clerk.unmountSignUp(container);
+    } else if (clerkMountedComponent === 'signIn') {
+      window.Clerk.unmountSignIn(container);
+    }
+  } catch (_) {
+    // Clerk may throw if already unmounted; safe to ignore
+  }
+  clerkMountedComponent = null;
 }
 
 function mountClerkAuth(container) {
@@ -159,17 +182,21 @@ function mountClerkAuth(container) {
     return;
   }
 
-  container.innerHTML = '';
+  // Always cleanly unmount previous Clerk component before mounting a new one
+  unmountClerkAuth(container);
+
   if (currentAuthTab === 'signup') {
     window.Clerk.mountSignUp(container, {
       appearance: CLERK_APPEARANCE,
       routing: 'virtual'
     });
+    clerkMountedComponent = 'signUp';
   } else {
     window.Clerk.mountSignIn(container, {
       appearance: CLERK_APPEARANCE,
       routing: 'virtual'
     });
+    clerkMountedComponent = 'signIn';
   }
 }
 
@@ -219,11 +246,18 @@ export function openAuthModal(tab) {
 
 export function closeAuthModal() {
   const modal = document.getElementById('auth-modal');
-  if (modal) {
-    modal.classList.remove('active');
-    releaseFocusTrap();
-    if (window.unlockScroll) window.unlockScroll();
+  if (!modal) return;
+
+  // Properly unmount Clerk component before hiding the modal
+  const container = document.getElementById('clerk-auth-container');
+  if (container) {
+    unmountClerkAuth(container);
+    container.innerHTML = '';
   }
+
+  modal.classList.remove('active');
+  releaseFocusTrap();
+  if (window.unlockScroll) window.unlockScroll();
 }
 
 export function switchAuthTab(tab) {
