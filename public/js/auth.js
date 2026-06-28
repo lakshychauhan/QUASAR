@@ -147,18 +147,21 @@ async function _doInitClerk() {
   }
 }
 
-function unmountClerkAuth(container) {
-  if (!window.Clerk || !window.Clerk.loaded) return;
-  try {
-    if (clerkMountedComponent === 'signUp') {
-      window.Clerk.unmountSignUp(container);
-    } else if (clerkMountedComponent === 'signIn') {
-      window.Clerk.unmountSignIn(container);
-    }
-  } catch (_) {
-    // Clerk may throw if already unmounted; safe to ignore
-  }
+/**
+ * Replaces the clerk-auth-container with a fresh empty div.
+ * This avoids calling Clerk.unmountSignIn/unmountSignUp which triggers
+ * a React internal NotFoundError (removeChild) that permanently corrupts
+ * the Clerk SDK instance and prevents any subsequent mounts from rendering.
+ */
+function resetClerkContainer() {
+  const old = document.getElementById('clerk-auth-container');
+  if (!old) return null;
+  const fresh = document.createElement('div');
+  fresh.id = 'clerk-auth-container';
+  fresh.style.cssText = old.style.cssText;
+  old.parentNode.replaceChild(fresh, old);
   clerkMountedComponent = null;
+  return fresh;
 }
 
 function mountClerkAuth(container) {
@@ -182,17 +185,18 @@ function mountClerkAuth(container) {
     return;
   }
 
-  // Always cleanly unmount previous Clerk component before mounting a new one
-  unmountClerkAuth(container);
+  // Replace old container with a fresh one so Clerk gets a clean DOM node
+  const freshContainer = resetClerkContainer();
+  const mountTarget = freshContainer || container;
 
   if (currentAuthTab === 'signup') {
-    window.Clerk.mountSignUp(container, {
+    window.Clerk.mountSignUp(mountTarget, {
       appearance: CLERK_APPEARANCE,
       routing: 'virtual'
     });
     clerkMountedComponent = 'signUp';
   } else {
-    window.Clerk.mountSignIn(container, {
+    window.Clerk.mountSignIn(mountTarget, {
       appearance: CLERK_APPEARANCE,
       routing: 'virtual'
     });
@@ -248,12 +252,9 @@ export function closeAuthModal() {
   const modal = document.getElementById('auth-modal');
   if (!modal) return;
 
-  // Properly unmount Clerk component before hiding the modal
-  const container = document.getElementById('clerk-auth-container');
-  if (container) {
-    unmountClerkAuth(container);
-    container.innerHTML = '';
-  }
+  // Replace the container with a fresh empty one — this destroys Clerk's
+  // mounted React tree cleanly without calling unmount (which crashes).
+  resetClerkContainer();
 
   modal.classList.remove('active');
   releaseFocusTrap();
