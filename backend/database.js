@@ -153,14 +153,54 @@ function initDatabase() {
     END;
   `);
 
-  // Ensure columns exist for existing databases (migrations)
+  // Initialize schema migration tracking table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version TEXT PRIMARY KEY,
+      appliedAt TEXT NOT NULL
+    );
+  `);
+
+  // Define structured database migrations
   const migrations = [
-    'ALTER TABLE users ADD COLUMN clerkId TEXT',
-    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)',
-    'ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT \'clerk\''
+    {
+      version: '20260601_add_clerk_id_to_users',
+      run: () => {
+        db.exec('ALTER TABLE users ADD COLUMN clerkId TEXT');
+        db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)');
+      }
+    },
+    {
+      version: '20260602_add_provider_to_users',
+      run: () => {
+        db.exec("ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'clerk'");
+      }
+    }
   ];
-  migrations.forEach(sql => {
-    try { db.exec(sql); } catch (e) { /* migration already run or column already exists */ }
+
+  // Execute migrations sequentially in transactions
+  migrations.forEach(m => {
+    const alreadyApplied = db.prepare('SELECT 1 FROM schema_migrations WHERE version = ?').get(m.version);
+    if (!alreadyApplied) {
+      try {
+        db.transaction(() => {
+          m.run();
+          db.prepare('INSERT INTO schema_migrations (version, appliedAt) VALUES (?, ?)').run(m.version, new Date().toISOString());
+        })();
+        logger.info(`[Database] Migration applied successfully: ${m.version}`);
+      } catch (err) {
+        // Handle backward compatibility for databases that already had these columns added prior to the migration system
+        if (err.message.includes('duplicate column name') || err.message.includes('already exists')) {
+          logger.warn(`[Database] Columns for migration "${m.version}" already existed in schema. Marking as applied.`);
+          try {
+            db.prepare('INSERT INTO schema_migrations (version, appliedAt) VALUES (?, ?)').run(m.version, new Date().toISOString());
+          } catch (insertErr) {}
+        } else {
+          logger.error(`[Database] Migration failed: ${m.version} - ${err.message}`);
+          throw err; // Stop server startup on genuine migration errors
+        }
+      }
+    }
   });
 
   // Fix: If 'provider' column exists without a default value, backfill NULLs and recreate with default
@@ -168,10 +208,9 @@ function initDatabase() {
     const cols = db.pragma('table_info(users)');
     const providerCol = cols.find(c => c.name === 'provider');
     if (providerCol) {
-      // Backfill any NULL provider values with 'clerk'
       db.prepare("UPDATE users SET provider = 'clerk' WHERE provider IS NULL").run();
     }
-  } catch (e) { /* provider column doesn't exist yet, will be added by migration above */ }
+  } catch (e) { /* provider column doesn't exist yet */ }
 
   // Seed default admin
   const adminUsername = process.env.ADMIN_USERNAME || 'admin';

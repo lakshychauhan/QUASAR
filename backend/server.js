@@ -19,7 +19,7 @@ if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 // ── Clean up unused large unoptimized static assets ──
 if (process.env.NODE_ENV !== 'test') {
   const publicDir = path.join(__dirname, '..', 'public');
-  const unoptimizedFiles = ['gallery1.jpg', 'gallery2.jpg', 'gallery3.jpg', 'gallery4.jpg', 'gallery5.jpg', 'hero-bg.png'];
+  const unoptimizedFiles = ['gallery1.jpg', 'gallery2.jpg', 'gallery3.jpg', 'gallery4.jpg', 'gallery5.jpg', 'hero-bg.png', 'admin.html'];
   unoptimizedFiles.forEach(file => {
     const filePath = path.join(publicDir, file);
     if (fs.existsSync(filePath)) {
@@ -91,6 +91,7 @@ app.use(helmet({
         "https://*.clerk.accounts.dev",
         "https://cdnjs.cloudflare.com",
         "https://cdn.jsdelivr.net",
+        "https://cdn.sheetjs.com",
         "https://unpkg.com"
       ],
       scriptSrcAttr: isProd ? ["'none'"] : ["'unsafe-inline'"],
@@ -175,7 +176,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
 app.use(clerkMiddleware());
 app.use(express.static(path.join(__dirname, '../public')));
 
@@ -218,11 +219,13 @@ const apiRouter = require('./routes/api');
 app.use('/api', apiRouter);
 
 // ─────────────────────────────────────────────
-//  SERVE FRONTEND
-// ─────────────────────────────────────────────
+// ── SERVE FRONTEND ─────────────────────────────────────────────
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 app.get('/', (req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
-app.get('/admin', (req, res) => res.sendFile('admin.html', { root: PUBLIC_DIR }));
+
+// Secure Admin Path: Load custom hidden path (e.g. /my-secret-admin-console)
+const ADMIN_PATH = process.env.ADMIN_PATH || '/admin';
+app.get(ADMIN_PATH, (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 
 // Catch-all route to serve the 404 page
 app.use((req, res) => {
@@ -270,31 +273,46 @@ if (process.env.NODE_ENV !== 'test') {
 function handleShutdown(signal) {
   logger.info(`Received ${signal}. Starting graceful shutdown...`);
 
+  const closeDb = () => {
+    try {
+      db.close();
+      logger.info('SQLite database connection closed.');
+    } catch (err) {
+      logger.error('Error closing SQLite database during shutdown:', { error: err });
+    }
+  };
+
   if (server) {
     server.close(() => {
       logger.info('HTTP server closed.');
-
-      try {
-        db.close();
-        logger.info('SQLite database connection closed.');
-      } catch (err) {
-        logger.error('Error closing SQLite database during shutdown:', { error: err });
-      }
-
+      closeDb();
       logger.info('Graceful shutdown complete. Exiting.');
-      process.exit(0);
+      process.exit(signal === 'UNCAUGHT_EXCEPTION' ? 1 : 0);
     });
 
     setTimeout(() => {
       logger.error('Could not close open connections in time. Forcefully exiting.');
       process.exit(1);
     }, 10000).unref();
+  } else {
+    closeDb();
+    logger.info('Graceful shutdown complete (no active server). Exiting.');
+    process.exit(signal === 'UNCAUGHT_EXCEPTION' ? 1 : 0);
   }
 }
 
 if (process.env.NODE_ENV !== 'test') {
   process.on('SIGTERM', () => handleShutdown('SIGTERM'));
   process.on('SIGINT', () => handleShutdown('SIGINT'));
+
+  process.on('uncaughtException', (err) => {
+    logger.error(`[Uncaught Exception] ${err.message}`, { stack: err.stack });
+    handleShutdown('UNCAUGHT_EXCEPTION');
+  });
+
+  process.on('unhandledRejection', (reason, promise) => {
+    logger.error('[Unhandled Rejection] at:', promise, 'reason:', reason);
+  });
 }
 
 // ─────────────────────────────────────────────

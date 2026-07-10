@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>QUASAR 2026 — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--black:#050508;--deep:#0a0a14;--card:#0d0d1c;--accent:#00e5ff;--orange:#ff6b00;--gold:#ffd700;--green:#00ff88;--red:#ff3366;--purple:#7c3aed;--border:rgba(0,229,255,.2);--font-d:'Bebas Neue',sans-serif;--font-b:'Rajdhani',sans-serif;--font-m:'Space Mono',monospace}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:#e0e0f0;font-family:var(--font-b);min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--black)}::-webkit-scrollbar-thumb{background:var(--accent)}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;z-index:1000;background:var(--black);display:flex;align-items:center;justify-content:center}
+.login-box{background:var(--card);border:1px solid var(--accent);padding:3rem;width:100%;max-width:420px;position:relative;overflow:hidden}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--purple),transparent)}
+.login-logo{font-family:var(--font-d);font-size:2.5rem;letter-spacing:6px;color:var(--accent);text-align:center;display:block;margin-bottom:.3rem;text-shadow:0 0 30px var(--accent)}
+.login-sub{font-family:var(--font-m);font-size:.65rem;letter-spacing:4px;color:rgba(255,255,255,.3);text-align:center;display:block;margin-bottom:2.5rem;text-transform:uppercase}
+.lbl{font-family:var(--font-m);font-size:.6rem;letter-spacing:3px;color:var(--accent);text-transform:uppercase;display:block;margin-bottom:.5rem}
+.inp{width:100%;background:rgba(255,255,255,.03);border:1px solid rgba(0,229,255,.2);color:#fff;font-family:var(--font-b);font-size:1rem;font-weight:600;padding:.8rem 1rem;margin-bottom:1.2rem;outline:none;transition:all .3s}
+.inp:focus{border-color:var(--accent);background:rgba(0,229,255,.05);box-shadow:0 0 20px rgba(0,229,255,.1)}
+.btn-login{width:100%;font-family:var(--font-d);font-size:1.4rem;letter-spacing:4px;padding:1rem;background:var(--accent);color:var(--black);border:none;cursor:pointer;transition:all .3s}
+.btn-login:hover{background:#fff;box-shadow:0 0 40px var(--accent)}
+.login-err{font-family:var(--font-m);font-size:.7rem;color:var(--red);text-align:center;margin-top:1rem;display:none}
+
+/* DASHBOARD */
+#dashboard{display:none}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;background:rgba(5,5,8,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{font-family:var(--font-d);font-size:1.6rem;letter-spacing:4px;color:var(--accent)}
+.nav-logo span{color:rgba(255,255,255,.4);font-size:1rem;margin-left:.5rem}
+.btn-logout{font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;padding:.5rem 1.2rem;background:transparent;border:1px solid rgba(255,51,102,.4);color:var(--red);cursor:pointer;transition:all .3s}
+.btn-logout:hover{background:var(--red);color:#fff}
+
+.main{padding:2rem;max-width:1400px;margin:0 auto}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);padding:1.5rem;position:relative;overflow:hidden;transition:all .3s}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .3s}
+.stat-card:hover::before{transform:scaleX(1)}
+.stat-icon{font-size:2rem;display:block;margin-bottom:.8rem}
+.stat-val{font-family:var(--font-d);font-size:2.5rem;color:var(--accent);display:block;line-height:1}
+.stat-lbl{font-family:var(--font-m);font-size:.6rem;letter-spacing:2px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-top:.3rem;display:block}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:2rem}
+.tab{font-family:var(--font-d);font-size:1.1rem;letter-spacing:2px;padding:.8rem 2rem;background:transparent;border:none;color:rgba(255,255,255,.4);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .3s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+.search-inp{background:rgba(255,255,255,.03);border:1px solid var(--border);color:#fff;font-family:var(--font-b);font-size:.95rem;padding:.6rem 1rem;outline:none;flex:1;min-width:200px;transition:all .3s}
+.search-inp:focus{border-color:var(--accent)}
+.filter-sel{background:var(--card);border:1px solid var(--border);color:#fff;font-family:var(--font-b);font-size:.9rem;padding:.6rem 1rem;outline:none;cursor:pointer}
+option{background:var(--card)}
+.btn-refresh{font-family:var(--font-m);font-size:.65rem;letter-spacing:2px;padding:.6rem 1.2rem;background:transparent;border:1px solid var(--border);color:var(--accent);cursor:pointer;transition:all .3s;white-space:nowrap}
+.btn-refresh:hover{background:var(--accent);color:var(--black)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+thead{background:rgba(0,229,255,.06)}
+th{font-family:var(--font-m);font-size:.6rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase;padding:.9rem 1rem;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:.8rem 1rem;border-bottom:1px solid rgba(0,229,255,.06);color:rgba(255,255,255,.8);vertical-align:top}
+tr:hover td{background:rgba(0,229,255,.03)}
+.badge{font-family:var(--font-m);font-size:.6rem;letter-spacing:1px;padding:.2rem .7rem;text-transform:uppercase;display:inline-block}
+.badge-pending{background:rgba(255,165,0,.15);color:#ffaa00;border:1px solid rgba(255,165,0,.3)}
+.badge-confirmed{background:rgba(0,255,136,.1);color:var(--green);border:1px solid rgba(0,255,136,.2)}
+.refid{font-family:var(--font-m);font-size:.75rem;color:var(--gold)}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn-confirm{font-family:var(--font-m);font-size:.6rem;padding:.3rem .7rem;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:var(--green);cursor:pointer;transition:all .3s}
+.btn-confirm:hover{background:var(--green);color:var(--black)}
+.btn-del{font-family:var(--font-m);font-size:.6rem;padding:.3rem .7rem;background:rgba(255,51,102,.1);border:1px solid rgba(255,51,102,.3);color:var(--red);cursor:pointer;transition:all .3s}
+.btn-del:hover{background:var(--red);color:#fff}
+.empty{text-align:center;padding:4rem;font-family:var(--font-m);font-size:.75rem;color:rgba(255,255,255,.3)}
+.count-lbl{font-family:var(--font-m);font-size:.65rem;color:rgba(255,255,255,.4);margin-left:auto}
+.section-title{font-family:var(--font-d);font-size:1.8rem;letter-spacing:3px;color:#fff;margin-bottom:1.5rem}
+.section-title span{color:var(--accent)}
+
+/* TOAST */
+.toast-c{position:fixed;top:70px;right:20px;z-index:999;display:flex;flex-direction:column;gap:.6rem;pointer-events:none}
+.toast{font-family:var(--font-m);font-size:.7rem;padding:.8rem 1.2rem;border:1px solid;max-width:340px;animation:tIn .3s ease;pointer-events:all;cursor:pointer}
+.toast-s{background:rgba(0,255,136,.08);border-color:rgba(0,255,136,.3);color:var(--green)}
+.toast-e{background:rgba(255,51,102,.08);border-color:rgba(255,51,102,.3);color:var(--red)}
+@keyframes tIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+@media(max-width:768px){
+  .main{padding:1rem}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .toolbar{gap:.5rem}
+  
+  /* Convert tables to cards */
+  .tbl-wrap {
+    border: none;
+  }
+  table, thead, tbody, th, td, tr {
+    display: block;
+    width: 100%;
+  }
+  thead tr {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+  }
+  tr {
+    background: var(--card);
+    border: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    position: relative;
+  }
+  td {
+    border: none;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.05);
+    padding: 0.8rem 0.5rem;
+    padding-left: 45% !important;
+    text-align: right;
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+  td:last-child {
+    border-bottom: none;
+  }
+  td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 10px;
+    width: 40%;
+    text-align: left;
+    font-family: var(--font-m);
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  /* Touch target sizes (>= 44px) */
+  .btn-confirm, .btn-del, .btn-refresh, .btn-logout, .btn-login, .tab, .search-inp, .filter-sel, .inp {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .btn-confirm, .btn-del, .tab, .btn-refresh, .btn-logout, .btn-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem 1.2rem;
+  }
+  .tab {
+    padding: 0.8rem 1.5rem;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <form class="login-box" id="login-form">
+    <span class="login-logo">QUASAR</span>
+    <span class="login-sub">Admin Dashboard · 2026</span>
+    <label class="lbl">Username</label>
+    <input class="inp" type="text" id="l-user" placeholder="admin" autocomplete="username" required>
+    <label class="lbl">Password</label>
+    <input class="inp" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" required>
+    <button class="btn-login" type="submit">LOGIN →</button>
+    <div class="login-err" id="login-err" aria-live="assertive" role="alert">Invalid credentials. Try again.</div>
+  </form>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <nav>
+    <div class="nav-logo">QUASAR <span>ADMIN</span></div>
+    <div style="display:flex;align-items:center;gap:1.5rem">
+      <span style="font-family:var(--font-m);font-size:.6rem;color:rgba(255,255,255,.3)" id="last-refresh"></span>
+      <button class="btn-logout" data-action="logout">LOGOUT</button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <!-- STATS -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><span class="stat-icon">📋</span><span class="stat-val" id="s-total">—</span><span class="stat-lbl">Total Registrations</span></div>
+      <div class="stat-card"><span class="stat-icon">✅</span><span class="stat-val" id="s-conf">—</span><span class="stat-lbl">Confirmed</span></div>
+      <div class="stat-card"><span class="stat-icon">⏳</span><span class="stat-val" id="s-pend">—</span><span class="stat-lbl">Pending Payment</span></div>
+      <div class="stat-card"><span class="stat-icon">🏠</span><span class="stat-val" id="s-accom">—</span><span class="stat-lbl">With Accommodation</span></div>
+      <div class="stat-card" style="border-color:rgba(255,215,0,.3)"><span class="stat-icon">💰</span><span class="stat-val" id="s-rev" style="color:var(--gold)">—</span><span class="stat-lbl">Total Revenue (₹)</span></div>
+      <div class="stat-card" style="border-color:rgba(0,255,136,.3)"><span class="stat-icon">💳</span><span class="stat-val" id="s-pay-verified" style="color:var(--green)">—</span><span class="stat-lbl">Payments Verified</span></div>
+      <div class="stat-card" style="border-color:rgba(255,165,0,.3)"><span class="stat-icon">🔍</span><span class="stat-val" id="s-pay-pending" style="color:#ffaa00">—</span><span class="stat-lbl">Payments Pending</span></div>
+      <div class="stat-card"><span class="stat-icon">💬</span><span class="stat-val" id="s-tickets">—</span><span class="stat-lbl">Open Tickets</span></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" id="tab-reg" data-action="switch-tab" data-tab="reg">REGISTRATIONS</button>
+      <button class="tab" id="tab-pay" data-action="switch-tab" data-tab="pay">PAYMENTS</button>
+      <button class="tab" id="tab-con" data-action="switch-tab" data-tab="con">CONTACTS</button>
+    </div>
+
+    <!-- REGISTRATIONS PANEL -->
+    <div id="panel-reg">
+      <div class="toolbar">
+        <span class="section-title">All <span>Registrations</span></span>
+        <input class="search-inp" type="text" id="reg-search" placeholder="Search by name, email, ref ID…">
+        <select class="filter-sel" id="reg-sport">
+          <option value="">All Sports</option>
+          <option>Football</option><option>Cricket</option><option>Basketball</option>
+          <option>Volleyball</option><option>Table Tennis</option>
+          <option>Badminton</option><option>Athletics</option>
+          <option>Kabaddi</option>
+        </select>
+        <select class="filter-sel" id="reg-status">
+          <option value="">All Status</option>
+          <option value="pending_payment">Pending Payment</option>
+          <option value="payment_submitted">Payment Submitted</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="payment_rejected">Payment Rejected</option>
+        </select>
+        <button class="btn-refresh" data-action="refresh">⟳ REFRESH</button>
+        <button class="btn-refresh" id="btn-export" data-action="export-excel" style="border-color:rgba(0,255,136,.4);color:#00ff88" title="Download confirmed registrations as Excel">⬇ EXPORT EXCEL</button>
+        <span class="count-lbl" id="reg-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Ref ID</th><th>Name</th><th>College</th><th>Year</th>
+            <th>Email</th><th>Phone</th><th>Sports</th><th>Accom</th>
+            <th>Fee (₹)</th><th>Status</th><th>Registered</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="reg-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAYMENTS PANEL -->
+    <div id="panel-pay" style="display:none">
+      <div class="toolbar">
+        <span class="section-title">Payment <span>Verification</span></span>
+        <input class="search-inp" type="text" id="pay-search" placeholder="Search by ref ID, UTR, name…">
+        <select class="filter-sel" id="pay-status-filter">
+          <option value="">All Status</option>
+          <option value="pending_verification">Pending</option>
+          <option value="verified">Verified</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <button class="btn-refresh" data-action="refresh">⟳ REFRESH</button>
+        <span class="count-lbl" id="pay-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Ref ID</th><th>Name</th><th>UTR</th><th>Amount (₹)</th>
+            <th>Mode</th><th>Date</th><th>Screenshot</th><th>Status</th>
+            <th>Submitted</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="pay-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CONTACTS PANEL -->
+    <div id="panel-con" style="display:none">
+      <div class="toolbar">
+        <span class="section-title">Contact <span>Messages</span></span>
+        <input class="search-inp" type="text" id="con-search" placeholder="Search by name, email, ticket ID…">
+        <button class="btn-refresh" data-action="refresh">⟳ REFRESH</button>
+        <span class="count-lbl" id="con-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Ticket ID</th><th>Name</th><th>Email</th><th>Query Type</th><th>Message</th><th>Status</th><th>Submitted</th>
+          </tr></thead>
+          <tbody id="con-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT REGISTRATION MODAL -->
+<div id="edit-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(5,5,8,.9);align-items:center;justify-content:center">
+  <div style="background:var(--card);border:1px solid var(--accent);padding:2rem;width:100%;max-width:540px;position:relative;max-height:90vh;overflow-y:auto">
+    <span class="section-title" style="margin-bottom:1.5rem;display:block">Edit <span>Registration</span></span>
+    <button data-action="close-edit-modal" style="position:absolute;top:1.5rem;right:1.5rem;background:transparent;border:none;color:rgba(255,255,255,.5);font-size:1.5rem;cursor:pointer">&times;</button>
+    <form id="edit-form">
+      <input type="hidden" id="e-refid">
+      
+      <label class="lbl">Full Name</label>
+      <input class="inp" type="text" id="e-name" required>
+      
+      <label class="lbl">College ID</label>
+      <input class="inp" type="text" id="e-collegeId" required>
+      
+      <label class="lbl">College</label>
+      <input class="inp" type="text" id="e-college" required>
+      
+      <label class="lbl">Year of Study</label>
+      <select class="inp" id="e-year" style="background:#0a0a14">
+        <option>1st Year</option>
+        <option>2nd Year</option>
+        <option>3rd Year</option>
+        <option>4th Year</option>
+        <option>5th Year</option>
+        <option>Post Graduate</option>
+      </select>
+      
+      <label class="lbl">Email Address</label>
+      <input class="inp" type="email" id="e-email" required>
+      
+      <label class="lbl">Phone Number</label>
+      <input class="inp" type="text" id="e-phone" required>
+      
+      <label class="lbl" style="margin-bottom:.8rem">Select Sports</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.2rem" id="e-sports-checkboxes">
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Cricket"> Cricket</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Football"> Football</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Volleyball"> Volleyball</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Basketball"> Basketball</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Kabaddi"> Kabaddi</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Badminton"> Badminton</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Athletics"> Athletics</label>
+        <label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" value="Table Tennis"> Table Tennis</label>
+      </div>
+
+      <label class="lbl">Accommodation Required?</label>
+      <select class="inp" id="e-accommodation" style="background:#0a0a14;margin-bottom:1.5rem">
+        <option value="yes">Yes (₹500)</option>
+        <option value="no">No</option>
+      </select>
+
+      <button class="btn-login" type="submit" id="btn-edit-save">SAVE CHANGES</button>
+    </form>
+  </div>
+</div>
+
+<!-- CONFIRMATION MODAL -->
+<div id="confirm-modal" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(5,5,8,.95);align-items:center;justify-content:center">
+  <div style="background:var(--card);border:1px solid var(--red);padding:2rem;width:100%;max-width:400px;position:relative;text-align:center;box-shadow:0 0 30px rgba(255,51,102,.2)">
+    <span class="section-title" id="confirm-title" style="margin-bottom:1rem;display:block;color:var(--red)">Are you sure?</span>
+    <p id="confirm-message" style="font-family:var(--font-b);font-size:1.1rem;color:#e0e0f0;margin-bottom:2rem;line-height:1.5"></p>
+    <div style="display:flex;gap:1rem;justify-content:center">
+      <button class="btn-del" id="confirm-yes-btn" style="min-width:100px;font-size:.85rem;padding:.6rem 1.2rem">YES</button>
+      <button class="btn-confirm" id="confirm-no-btn" style="min-width:100px;font-size:.85rem;padding:.6rem 1.2rem;border-color:rgba(255,255,255,.2);color:#fff;background:rgba(255,255,255,.05)">NO</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-c" id="toast-c" aria-live="polite" role="log"></div>
+
+<!-- SheetJS for real .xlsx export -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<!-- Admin Dashboard JS (external for CSP compliance) -->
+<script src="/js/admin.js"></script>
+</body>
+</html>
