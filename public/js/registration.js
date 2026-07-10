@@ -21,6 +21,25 @@ export function clearErrors() {
 
 export async function submitRegistration() {
   clearErrors();
+
+  // Ensure user is authenticated before submitting
+  if (!isLoggedIn()) {
+    toast('Please login or create an account before registering', 'error', 6000);
+    if (window.openAuthModal) window.openAuthModal('login');
+    return;
+  }
+
+  // Refresh Clerk token to avoid stale session
+  if (window.Clerk && window.Clerk.session) {
+    try {
+      await window.Clerk.session.getToken({ skipCache: true });
+    } catch (e) {
+      toast('Your session has expired. Please login again.', 'error', 6000);
+      if (window.openAuthModal) window.openAuthModal('login');
+      return;
+    }
+  }
+
   const name=getVal('reg-name'), collegeId=getVal('reg-id');
   let college=getVal('reg-college');
   if(college === 'Other (Academy / Club)') {
@@ -56,7 +75,13 @@ export async function submitRegistration() {
   }
 
   if(!data.success) {
-    (data.errors||['Registration failed']).forEach(e=>toast(e,'error',6000));
+    // Handle auth errors specifically
+    if (data.message && (data.message.includes('login') || data.message.includes('session') || data.message.includes('expired'))) {
+      toast('Your session has expired. Please login again.', 'error', 6000);
+      if (window.openAuthModal) window.openAuthModal('login');
+      return;
+    }
+    (data.errors||[data.message||'Registration failed']).forEach(e=>toast(e,'error',6000));
     return;
   }
 

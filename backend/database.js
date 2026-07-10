@@ -156,11 +156,22 @@ function initDatabase() {
   // Ensure columns exist for existing databases (migrations)
   const migrations = [
     'ALTER TABLE users ADD COLUMN clerkId TEXT',
-    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)'
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_clerk_id ON users(clerkId)',
+    'ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT \'clerk\''
   ];
   migrations.forEach(sql => {
-    try { db.exec(sql); } catch (e) { /* migration already run */ }
+    try { db.exec(sql); } catch (e) { /* migration already run or column already exists */ }
   });
+
+  // Fix: If 'provider' column exists without a default value, backfill NULLs and recreate with default
+  try {
+    const cols = db.pragma('table_info(users)');
+    const providerCol = cols.find(c => c.name === 'provider');
+    if (providerCol) {
+      // Backfill any NULL provider values with 'clerk'
+      db.prepare("UPDATE users SET provider = 'clerk' WHERE provider IS NULL").run();
+    }
+  } catch (e) { /* provider column doesn't exist yet, will be added by migration above */ }
 
   // Seed default admin
   const adminUsername = process.env.ADMIN_USERNAME || 'admin';

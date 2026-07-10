@@ -19,9 +19,9 @@ async function userAuth(req, res, next) {
       const name = `Test User ${testToken}`;
       const createdAt = new Date().toISOString();
       db.prepare(`
-        INSERT INTO users (id, clerkId, name, email, phone, createdAt)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(id, testToken, name, email, '+919876543210', createdAt);
+        INSERT INTO users (id, clerkId, name, email, phone, provider, createdAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(id, testToken, name, email, '+919876543210', 'test', createdAt);
       user = db.prepare('SELECT * FROM users WHERE clerkId = ?').get(testToken);
     }
     req.user = user;
@@ -53,9 +53,9 @@ async function userAuth(req, res, next) {
         user = db.prepare('SELECT * FROM users WHERE id = ?').get(existingUser.id);
       } else {
         db.prepare(`
-          INSERT INTO users (id, clerkId, name, email, phone, createdAt)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `).run(newUserId, auth.userId, name, email, phone, createdAt);
+          INSERT INTO users (id, clerkId, name, email, phone, provider, createdAt)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(newUserId, auth.userId, name, email, phone, 'clerk', createdAt);
         user = db.prepare('SELECT * FROM users WHERE id = ?').get(newUserId);
       }
     }

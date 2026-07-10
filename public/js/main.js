@@ -319,6 +319,25 @@ function initEventListeners() {
     });
   }
 
+  // Registration sports checkboxes change listeners (main form)
+  const regSportsContainer = document.getElementById('sports-checkboxes');
+  if (regSportsContainer) {
+    regSportsContainer.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"]');
+      if (cb) {
+        onSportToggle(cb);
+      }
+    });
+  }
+
+  // Accommodation select change listener
+  const regAccom = document.getElementById('reg-accom');
+  if (regAccom) {
+    regAccom.addEventListener('change', () => {
+      updateFee();
+    });
+  }
+
   // Dynamic sports checkboxes change listeners (profile add sports & lookup edit sports)
   const pSportsContainer = document.getElementById('p-sports-checkboxes');
   if (pSportsContainer) {
